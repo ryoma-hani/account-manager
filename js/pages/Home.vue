@@ -66,7 +66,7 @@
       </button>
     </div>
 
-    <section class="ledger-panel" aria-label="登録アカウント">
+    <section ref="ledgerPanel" class="ledger-panel" aria-label="登録アカウント">
       <div class="panel-heading">
         <h2>
           あなたのアカウント<span class="count-pill">{{
@@ -178,167 +178,207 @@
             すべてのアカウントを表示
           </button>
         </div>
-        <div v-else class="table-wrap">
-          <table class="accounts-table">
-            <thead>
-              <tr>
-                <th scope="col">サービス</th>
-                <th scope="col">ログインID</th>
-                <th scope="col">ログインURL・アプリ</th>
-                <th scope="col">カテゴリ</th>
-                <th scope="col">パスワードの保管場所</th>
-                <th scope="col">2段階認証</th>
-                <th scope="col"><span class="sr-only">操作</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(account, index) in visibleAccounts" :key="account.id">
-                <td class="service-cell">
-                  <span class="service-avatar" :class="avatarColor(account)">{{
-                    account.service_name.slice(0, 1).toUpperCase()
-                  }}</span>
-                  <div class="service-copy">
-                    <button
-                      class="service-name"
-                      @click="$emit('edit', account)"
-                    >
-                      {{ account.service_name }}</button
-                    ><span v-if="safeUrl(account.login_url)" class="service-meta"
-                      ><a
-                        :href="safeUrl(account.login_url)"
-                        target="_blank"
-                        rel="noopener noreferrer"
+        <template v-else>
+          <div v-if="canScrollLeft || canScrollRight" class="table-scroll-controls">
+            <span>表を左右にスクロール</span>
+            <button
+              type="button"
+              class="icon-button table-scroll-left"
+              aria-label="表を左にスクロール"
+              aria-controls="accounts-scroll"
+              :disabled="!canScrollLeft"
+              @click="scrollTable(-1)"
+            ><app-icon name="chevron" :size="16" /></button>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label="表を右にスクロール"
+              aria-controls="accounts-scroll"
+              :disabled="!canScrollRight"
+              @click="scrollTable(1)"
+            ><app-icon name="chevron" :size="16" /></button>
+          </div>
+          <div
+            id="accounts-scroll"
+            ref="tableWrap"
+            class="table-wrap"
+            role="region"
+            aria-label="アカウントの表"
+            :tabindex="canScrollLeft || canScrollRight ? 0 : null"
+            @scroll.passive="updateTableScroll"
+          >
+            <table class="accounts-table">
+              <colgroup>
+                <col class="service-column" />
+                <col class="id-column" />
+                <col class="url-column" />
+                <col class="category-column" />
+                <col class="storage-column" />
+                <col class="factor-column" />
+                <col class="actions-column" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">サービス</th>
+                  <th scope="col">ログインID</th>
+                  <th scope="col">ログインURL・アプリ</th>
+                  <th scope="col">カテゴリ</th>
+                  <th scope="col">パスワードの保管場所</th>
+                  <th scope="col">2段階認証</th>
+                  <th class="actions-heading" scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(account, index) in visibleAccounts" :key="account.id">
+                  <td class="service-cell">
+                    <span class="service-avatar" :class="avatarColor(account)">{{
+                      account.service_name.slice(0, 1).toUpperCase()
+                    }}</span>
+                    <div class="service-copy">
+                      <button
+                        class="service-name"
+                        @click="$emit('edit', account)"
+                      >
+                        {{ account.service_name }}</button
+                      ><span v-if="safeUrl(account.login_url)" class="service-meta"
+                        ><a
+                          :href="safeUrl(account.login_url)"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          :aria-label="
+                            account.service_name + 'のログイン画面を開く'
+                          "
+                          title="ログイン画面を開く"
+                          ><app-icon name="external" :size="12" /></a
+                      ></span>
+                    </div>
+                  </td>
+                  <td class="id-cell">
+                    <div class="id-line">
+                      <span :title="account.login_id">{{
+                        account.login_id || '未設定'
+                      }}</span
+                      ><button
+                        v-if="account.login_id"
+                        class="icon-button copy-button"
                         :aria-label="
-                          account.service_name + 'のログイン画面を開く'
+                          account.service_name + 'のログインIDをコピー'
                         "
-                        title="ログイン画面を開く"
-                        ><app-icon name="external" :size="12" /></a
-                    ></span>
-                  </div>
-                </td>
-                <td class="id-cell" data-label="ログインID">
-                  <div class="id-line">
-                    <span :title="account.login_id">{{
-                      account.login_id || '未設定'
-                    }}</span
-                    ><button
-                      v-if="account.login_id"
-                      class="icon-button copy-button"
-                      :aria-label="
-                        account.service_name + 'のログインIDをコピー'
+                        @click="$emit('copy', account.login_id)"
+                      >
+                        <app-icon name="copy" :size="14" />
+                      </button>
+                    </div>
+                    <span
+                      v-if="
+                        account.registered_email &&
+                        account.registered_email !== account.login_id
                       "
-                      @click="$emit('copy', account.login_id)"
+                      class="cell-secondary"
+                      :title="account.registered_email"
+                      >{{ account.registered_email }}</span
                     >
-                      <app-icon name="copy" :size="14" />
-                    </button>
-                  </div>
-                  <span
-                    v-if="
-                      account.registered_email &&
-                      account.registered_email !== account.login_id
-                    "
-                    class="cell-secondary"
-                    :title="account.registered_email"
-                    >{{ account.registered_email }}</span
-                  >
-                </td>
-                <td class="url-cell" data-label="ログインURL・アプリ">
-                  <a
-                    v-if="safeUrl(account.login_url)"
-                    :href="safeUrl(account.login_url)"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    :title="safeUrl(account.login_url)"
-                    :aria-label="account.service_name + 'のログインURLを開く'"
-                  >{{ safeUrl(account.login_url) }}</a>
-                  <span v-else-if="!account.has_mobile_app" class="missing-value">未設定</span>
-                  <span v-if="account.has_mobile_app" class="mobile-app-label">
-                    {{ safeUrl(account.login_url) ? 'スマホアプリ対応' : 'アプリのみ' }}
-                  </span>
-                  <a
-                    v-if="mobileAppLinks.get(account.id)"
-                    class="mobile-app-link"
-                    :href="mobileAppLinks.get(account.id).url"
-                    :aria-label="account.service_name + 'を' + mobileAppLinks.get(account.id).label"
-                    referrerpolicy="no-referrer"
-                  >{{ mobileAppLinks.get(account.id).label }}<app-icon name="external" :size="12" /></a>
-                </td>
-                <td class="category-cell" data-label="カテゴリ">
-                  {{ account.category || '未分類' }}
-                </td>
-                <td class="storage-cell" data-label="保管場所">
-                  <div v-if="storageLinkFor(account)" class="storage-links">
+                  </td>
+                  <td class="url-cell">
                     <a
-                      class="storage-web-link"
-                      :href="storageLinkFor(account).web"
+                      v-if="safeUrl(account.login_url)"
+                      :href="safeUrl(account.login_url)"
                       target="_blank"
                       rel="noopener noreferrer"
-                      :aria-label="account.storage_location + ' Web保管庫を開く'"
-                    >
-                      {{ account.storage_location }}
-                      <app-icon name="external" :size="12" />
-                    </a>
+                      :title="safeUrl(account.login_url)"
+                      :aria-label="account.service_name + 'のログインURLを開く'"
+                    >{{ safeUrl(account.login_url) }}</a>
+                    <span v-else-if="!account.has_mobile_app" class="missing-value">未設定</span>
+                    <span v-if="account.has_mobile_app" class="mobile-app-label">
+                      {{ safeUrl(account.login_url) ? 'スマホアプリ対応' : 'アプリのみ' }}
+                    </span>
                     <a
-                      v-if="storageLinkFor(account).app"
-                      class="storage-app-link"
-                      :href="storageLinkFor(account).app"
-                      :aria-label="account.storage_location + 'アプリを開く'"
-                      :title="account.storage_location + 'アプリを開く'"
-                    >アプリを開く</a>
-                  </div>
-                  <span
-                    v-else
-                    :class="{ 'missing-value': !account.storage_location }"
-                    >{{ account.storage_location || '未設定' }}</span
-                  >
-                </td>
-                <td class="factor-cell" data-label="2段階認証">
-                  <span
-                    :class="[
-                      'factor-label',
-                      account.two_factor === 'なし' ? 'factor-missing' : '',
-                    ]"
-                    ><app-icon
-                      v-if="account.two_factor && account.two_factor !== 'なし'"
-                      name="shield"
-                      :size="14"
-                    />{{ twoFactorLabel(account) }}</span
-                  >
-                  <span v-if="account.passkey_location" class="cell-secondary passkey-location">パスキーの保管先：{{ account.passkey_location }}</span>
-                </td>
-                <td class="actions-cell">
-                  <button
-                    class="icon-button"
-                    :disabled="saving"
-                    :aria-label="
-                      account.service_name + 'のパス更新日を今日に設定'
-                    "
-                    title="パス更新日を今日に設定"
-                    @click="$emit('review', account)"
-                  >
-                    <app-icon name="check" :size="17" /></button
-                  ><button
-                    class="icon-button"
-                    :disabled="saving"
-                    :aria-label="account.service_name + 'を編集'"
-                    title="編集"
-                    @click="$emit('edit', account)"
-                  >
-                    <app-icon name="edit" :size="16" /></button
-                  ><button
-                    class="icon-button danger-hover"
-                    :disabled="saving"
-                    :aria-label="account.service_name + 'を台帳から削除'"
-                    title="台帳から削除"
-                    @click="$emit('delete', account)"
-                  >
-                    <app-icon name="trash" :size="16" />
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                      v-if="mobileAppLinks.get(account.id)"
+                      class="mobile-app-link"
+                      :href="mobileAppLinks.get(account.id).url"
+                      :aria-label="account.service_name + 'を' + mobileAppLinks.get(account.id).label"
+                      referrerpolicy="no-referrer"
+                    >{{ mobileAppLinks.get(account.id).label }}<app-icon name="external" :size="12" /></a>
+                  </td>
+                  <td class="category-cell">
+                    {{ account.category || '未分類' }}
+                  </td>
+                  <td class="storage-cell">
+                    <div v-if="storageLinkFor(account)" class="storage-links">
+                      <a
+                        class="storage-web-link"
+                        :href="storageLinkFor(account).web"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        :aria-label="account.storage_location + ' Web保管庫を開く'"
+                      >
+                        {{ account.storage_location }}
+                        <app-icon name="external" :size="12" />
+                      </a>
+                      <a
+                        v-if="storageLinkFor(account).app"
+                        class="storage-app-link"
+                        :href="storageLinkFor(account).app"
+                        :aria-label="account.storage_location + 'アプリを開く'"
+                        :title="account.storage_location + 'アプリを開く'"
+                      >アプリを開く</a>
+                    </div>
+                    <span
+                      v-else
+                      :class="{ 'missing-value': !account.storage_location }"
+                      >{{ account.storage_location || '未設定' }}</span
+                    >
+                  </td>
+                  <td class="factor-cell">
+                    <span
+                      :class="[
+                        'factor-label',
+                        account.two_factor === 'なし' ? 'factor-missing' : '',
+                      ]"
+                      ><app-icon
+                        v-if="account.two_factor && account.two_factor !== 'なし'"
+                        name="shield"
+                        :size="14"
+                      />{{ twoFactorLabel(account) }}</span
+                    >
+                    <span v-if="account.passkey_location" class="cell-secondary passkey-location">パスキーの保管先：{{ account.passkey_location }}</span>
+                  </td>
+                  <td class="actions-cell">
+                    <div class="account-actions">
+                      <button
+                        class="icon-button"
+                        :disabled="saving"
+                        :aria-label="
+                          account.service_name + 'のパス更新日を今日に設定'
+                        "
+                        title="パス更新日を今日に設定"
+                        @click="$emit('review', account)"
+                      >
+                        <app-icon name="check" :size="17" /></button
+                      ><button
+                        class="icon-button"
+                        :disabled="saving"
+                        :aria-label="account.service_name + 'を編集'"
+                        title="編集"
+                        @click="$emit('edit', account)"
+                      >
+                        <app-icon name="edit" :size="16" /></button
+                      ><button
+                        class="icon-button danger-hover"
+                        :disabled="saving"
+                        :aria-label="account.service_name + 'を台帳から削除'"
+                        title="台帳から削除"
+                        @click="$emit('delete', account)"
+                      >
+                        <app-icon name="trash" :size="16" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
         <div v-if="accounts.length" class="table-footer">
           <span
             ><span class="status-dot"></span>全
@@ -404,6 +444,9 @@ export default {
     sort: 'updated',
     today: todayString(),
     clock: null,
+    tableResizeObserver: null,
+    canScrollLeft: false,
+    canScrollRight: false,
   }),
   computed: {
     unavailable() {
@@ -478,13 +521,32 @@ export default {
     this.clock = setInterval(() => {
       this.today = todayString();
     }, 60000);
+    this.tableResizeObserver = new ResizeObserver(this.updateTableScroll);
+    this.tableResizeObserver.observe(this.$refs.ledgerPanel);
+    this.updateTableScroll();
+  },
+  updated() {
+    this.updateTableScroll();
   },
   beforeUnmount() {
     clearInterval(this.clock);
+    this.tableResizeObserver.disconnect();
   },
   methods: {
     safeUrl,
     displayDate,
+    updateTableScroll() {
+      const tableWrap = this.$refs.tableWrap;
+      const left = tableWrap?.scrollLeft ?? 0;
+      const end = tableWrap ? tableWrap.scrollWidth - tableWrap.clientWidth : 0;
+      this.canScrollLeft = left > 1;
+      this.canScrollRight = left < end - 1;
+    },
+    scrollTable(direction) {
+      const tableWrap = this.$refs.tableWrap;
+      const serviceWidth = tableWrap.querySelector('th').offsetWidth;
+      tableWrap.scrollBy(direction * (tableWrap.clientWidth - serviceWidth), 0);
+    },
     storageLinkFor(account) {
       const location = account.storage_location?.trim();
       return Object.hasOwn(storageLinks, location)
