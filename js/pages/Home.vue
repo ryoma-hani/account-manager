@@ -66,7 +66,12 @@
       </button>
     </div>
 
-    <section ref="ledgerPanel" class="ledger-panel" aria-label="登録アカウント">
+    <section
+      ref="ledgerPanel"
+      class="ledger-panel"
+      :class="{ 'mobile-card-layout': mobileLayout === 'cards' }"
+      aria-label="登録アカウント"
+    >
       <div class="panel-heading">
         <h2>
           あなたのアカウント<span class="count-pill">{{
@@ -179,6 +184,21 @@
           </button>
         </div>
         <template v-else>
+          <div class="mobile-layout-control" role="group" aria-label="一覧の表示形式">
+            <span>表示形式</span>
+            <div class="layout-options">
+              <button
+                type="button"
+                :aria-pressed="mobileLayout === 'table'"
+                @click="setMobileLayout('table')"
+              >表</button>
+              <button
+                type="button"
+                :aria-pressed="mobileLayout === 'cards'"
+                @click="setMobileLayout('cards')"
+              >カード</button>
+            </div>
+          </div>
           <div v-if="canScrollLeft || canScrollRight" class="table-scroll-controls">
             <span>表を左右にスクロール</span>
             <button
@@ -203,7 +223,7 @@
             ref="tableWrap"
             class="table-wrap"
             role="region"
-            aria-label="アカウントの表"
+            aria-label="アカウント一覧の表示領域"
             :tabindex="canScrollLeft || canScrollRight ? 0 : null"
             @scroll.passive="updateTableScroll"
           >
@@ -253,7 +273,7 @@
                       ></span>
                     </div>
                   </td>
-                  <td class="id-cell">
+                  <td class="id-cell" data-label="ログインID">
                     <div class="id-line">
                       <span :title="account.login_id">{{
                         account.login_id || '未設定'
@@ -279,7 +299,7 @@
                       >{{ account.registered_email }}</span
                     >
                   </td>
-                  <td class="url-cell">
+                  <td class="url-cell" data-label="ログインURL・アプリ">
                     <a
                       v-if="safeUrl(account.login_url)"
                       :href="safeUrl(account.login_url)"
@@ -300,10 +320,10 @@
                       referrerpolicy="no-referrer"
                     >{{ mobileAppLinks.get(account.id).label }}<app-icon name="external" :size="12" /></a>
                   </td>
-                  <td class="category-cell">
+                  <td class="category-cell" data-label="カテゴリ">
                     {{ account.category || '未分類' }}
                   </td>
-                  <td class="storage-cell">
+                  <td class="storage-cell" data-label="保管場所">
                     <div v-if="storageLinkFor(account)" class="storage-links">
                       <a
                         class="storage-web-link"
@@ -329,7 +349,7 @@
                       >{{ account.storage_location || '未設定' }}</span
                     >
                   </td>
-                  <td class="factor-cell">
+                  <td class="factor-cell" data-label="2段階認証">
                     <span
                       :class="[
                         'factor-label',
@@ -412,6 +432,8 @@ import {
   todayString,
 } from '../utils/ledger.js';
 
+const mobileLayoutKey = 'account-manager.mobile-layout';
+
 function defaultFilters() {
   return { search: '', category: '', storage: null, access: '', review: '' };
 }
@@ -442,6 +464,7 @@ export default {
   data: () => ({
     filters: defaultFilters(),
     sort: 'updated',
+    mobileLayout: 'table',
     today: todayString(),
     clock: null,
     tableResizeObserver: null,
@@ -518,6 +541,11 @@ export default {
     },
   },
   mounted() {
+    try {
+      if (window.localStorage.getItem(mobileLayoutKey) === 'cards') this.mobileLayout = 'cards';
+    } catch {
+      // 保存領域を使えない場合は、初期表示の「表」を使う。
+    }
     this.clock = setInterval(() => {
       this.today = todayString();
     }, 60000);
@@ -535,6 +563,14 @@ export default {
   methods: {
     safeUrl,
     displayDate,
+    setMobileLayout(layout) {
+      this.mobileLayout = layout;
+      try {
+        window.localStorage.setItem(mobileLayoutKey, layout);
+      } catch {
+        // 保存領域を使えない場合も、この画面では切り替えられる。
+      }
+    },
     updateTableScroll() {
       const tableWrap = this.$refs.tableWrap;
       const left = tableWrap?.scrollLeft ?? 0;
