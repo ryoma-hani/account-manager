@@ -2393,6 +2393,19 @@ dialog::backdrop {
     grid-template-columns: 1fr;
     gap: 15px;
   }
+  .storage-auth-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    column-gap: 10px;
+  }
+  .storage-auth-grid select {
+    padding-inline: 7px 20px;
+    background-position: right 5px center;
+  }
+  .storage-auth-grid #two-factor-phone {
+    min-height: 48px;
+    padding-inline-end: 17px;
+    font-size: 13px;
+  }
   .dialog-footer {
     padding: 14px 18px;
   }

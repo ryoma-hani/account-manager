@@ -75,7 +75,7 @@
         </fieldset>
         <fieldset :disabled="saving">
           <legend>保管先と認証</legend>
-          <div class="form-grid">
+          <div class="form-grid storage-auth-grid">
             <label class="field" for="storage-location"
               ><span>保管場所</span
               ><select id="storage-location" v-model="form.storage_location">
@@ -88,13 +88,6 @@
                 </option>
               </select></label
             >
-            <label class="field" for="passkey-location">
-              <span>パスキーの保管先</span>
-              <select id="passkey-location" v-model="form.passkey_location">
-                <option value="">未登録</option>
-                <option v-for="value in choices('passkey_location')" :key="value">{{ value }}</option>
-              </select>
-            </label>
             <label class="field" for="two-factor"
               ><span>2段階認証</span
               ><select id="two-factor" v-model="form.two_factor">
@@ -104,9 +97,16 @@
                 </option>
               </select></label
             >
+            <label class="field" for="passkey-location">
+              <span>パスキーの保管先</span>
+              <select id="passkey-location" v-model="form.passkey_location">
+                <option value="">未登録</option>
+                <option v-for="value in choices('passkey_location')" :key="value">{{ value }}</option>
+              </select>
+            </label>
             <label
               v-if="form.two_factor === 'SMS'"
-              class="field field-wide factor-detail-field"
+              class="field"
               for="two-factor-phone"
             >
               <span>SMSを受け取る電話番号</span>
@@ -115,13 +115,13 @@
                 v-model="twoFactorPhoneLineId"
                 required
               >
-                <option value="">電話番号を選択してください</option>
+                <option value="">番号を選択</option>
                 <option
                   v-for="line in phoneLines"
                   :key="line.id"
                   :value="line.id"
                 >
-                  {{ line.carrier }} · {{ line.phone_number }}
+                  {{ line.phone_number }} · {{ line.carrier }}
                 </option>
               </select>
               <small v-if="!phoneLines.length" class="factor-detail-help">
@@ -139,7 +139,7 @@
               </label>
               <label
                 v-if="authenticatorChoice === 'other'"
-                class="field"
+                class="field field-wide"
                 for="authenticator-app-other"
               >
                 <span>アプリ名</span>
