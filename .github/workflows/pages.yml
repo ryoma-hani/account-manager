@@ -13,14 +13,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  prepare:
     runs-on: ubuntu-latest
     permissions:
-      pages: write
-      id-token: write
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v4.3.1
       - uses: actions/configure-pages@v5.0.0
@@ -32,6 +29,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v3.0.1
         with:
           path: _site
+
+  deploy:
+    needs: prepare
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4.0.5

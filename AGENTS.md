@@ -140,4 +140,4 @@ python3 -m http.server 8000
 - `node --test tests/ledger.test.mjs`で、点検判定の境界・優先順、日付、URL、検索、保存対象の選別、選択肢を確認できる。Node.jsはテスト実行に使い、アプリの実行・公開には不要。
 - `supabase/verify-access.sql`はSQL Editorで実行するアクセス制限テスト。テストデータはROLLBACKで破棄する。
 - ログイン前の「サンプルを見る」は明示的に選ぶデモ。データはメモリ内だけに置き、Supabaseへ送信しない。実際のログインや通信に失敗した場合の代替保存先にはしない。
-- `.github/workflows/pages.yml`は`main`の静的ファイルを公開する。SQL・テスト・資料を配信対象へ混ぜない。
+- `.github/workflows/pages.yml`は`main`の静的ファイルを準備してから、別のジョブで公開する。SQL・テスト・資料を配信対象へ混ぜない。
