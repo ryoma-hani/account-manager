@@ -556,6 +556,7 @@ button.summary-card:hover {
 }
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 13px;
   padding: 0 23px 20px;
@@ -594,14 +595,16 @@ button.summary-card:hover {
   padding: 1px 5px;
 }
 .storage-filter,
-.access-filter {
+.access-filter,
+.purpose-filter {
   font-size: 10px;
   width: min(100%, 248px);
   min-width: 0;
   height: 40px;
   border-color: #e7ece8;
 }
-.access-filter {
+.access-filter,
+.purpose-filter {
   width: min(100%, 174px);
 }
 .category-row {
@@ -725,6 +728,9 @@ button.summary-card:hover {
 .accounts-table .category-column {
   width: 96px;
 }
+.accounts-table .purpose-column {
+  width: 184px;
+}
 .accounts-table .storage-column {
   width: 172px;
 }
@@ -812,6 +818,38 @@ button.summary-card:hover {
   color: #536b5b;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.purpose-cell {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.purpose-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #e9f3ed;
+  color: #355a48;
+  font-weight: 600;
+}
+.purpose-details summary {
+  width: fit-content;
+  max-width: 100%;
+  padding-block: 4px;
+  color: var(--green);
+  font-size: 11px;
+  cursor: pointer;
+}
+.purpose-details .purpose-hide,
+.purpose-details[open] .purpose-show {
+  display: none;
+}
+.purpose-details[open] .purpose-hide {
+  display: inline;
+}
+.purpose-details p {
+  margin: 0;
+  color: #536b5b;
+  white-space: pre-wrap;
 }
 .service-cell .service-avatar {
   float: left;
@@ -1897,9 +1935,6 @@ dialog::backdrop {
   .toast {
     left: calc(50% + 98px);
   }
-  .toolbar {
-    flex-wrap: wrap;
-  }
   .search-field {
     min-width: 220px;
   }
@@ -2116,8 +2151,13 @@ dialog::backdrop {
     font-size: 11px;
   }
   .storage-filter,
-  .access-filter {
+  .access-filter,
+  .purpose-filter {
     width: 100%;
+  }
+  .purpose-details summary {
+    min-height: 44px;
+    padding-block: 12px;
   }
   .url-cell .mobile-app-link {
     min-height: 44px;

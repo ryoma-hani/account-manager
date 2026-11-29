@@ -19,6 +19,11 @@ export const optionFields = Object.freeze([
     label: 'カテゴリ',
     description: 'アカウントを探しやすくするための分類',
   },
+  {
+    key: 'purpose_type',
+    label: '用途種別',
+    description: '個人用、仕事用など、アカウントを何に使うかの分類',
+  },
   { key: 'status', label: '状態', description: 'サービスの利用状況' },
 ]);
 
@@ -50,6 +55,7 @@ export const defaultOptions = Object.freeze({
     '生活',
     'その他',
   ]),
+  purpose_type: Object.freeze(['個人用', '仕事用', '家族用']),
   status: Object.freeze(['利用中', '休眠', '解約予定', '解約済']),
 });
 

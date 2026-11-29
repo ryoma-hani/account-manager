@@ -14,6 +14,8 @@ create table if not exists public.accounts (
   storage_item text not null default '' check (char_length(storage_item) <= 500),
   two_factor text not null default '' check (char_length(two_factor) <= 100),
   category text not null default '' check (char_length(category) <= 100),
+  purpose_type text not null default '' check (char_length(purpose_type) <= 100),
+  purpose_description text not null default '' check (char_length(purpose_description) <= 5000),
   status text not null default '利用中' check (char_length(status) <= 100),
   billing text not null default '無料' check (char_length(billing) <= 100),
   last_reviewed_on date,

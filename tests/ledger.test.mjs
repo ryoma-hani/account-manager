@@ -170,3 +170,21 @@ test('選択肢から削除しても既存の値を編集でき、初期値の�
   first.category.push('追加');
   assert.equal(freshOptions().category.includes('追加'), false);
 });
+
+test('用途はカテゴリとメモとは別に保存し、未設定を指定して絞り込める', () => {
+  const existing = { ...account, notes: '補足メモ' };
+  const work = accountPayload({
+    ...existing,
+    purpose_type: ' 仕事用 ',
+    purpose_description: ' 共有カレンダーを管理する。 ',
+  });
+  assert.equal(work.purpose_type, '仕事用');
+  assert.equal(work.purpose_description, '共有カレンダーを管理する。');
+  assert.equal(work.notes, existing.notes);
+  const rows = [existing, work];
+  assert.deepEqual(filterAccounts(rows, { purpose: null }), rows);
+  assert.deepEqual(filterAccounts(rows, { purpose: '' }), [existing]);
+  assert.deepEqual(filterAccounts(rows, { purpose: '仕事用', category: '開発' }), [work]);
+  assert.deepEqual(filterAccounts(rows, { purpose: '仕事用', category: '生活' }), []);
+  assert.deepEqual(filterAccounts(rows, { search: '共有カレンダー' }), [work]);
+});

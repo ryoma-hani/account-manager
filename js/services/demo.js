@@ -1,4 +1,4 @@
-import { blankAccount, todayString } from '../utils/ledger.js?v=5';
+import { blankAccount, todayString } from '../utils/ledger.js?v=6';
 
 function daysAgo(days) {
   const date = new Date();
@@ -33,16 +33,38 @@ export function demoAccounts() {
       'パスキー',
       '利用中',
       3,
-      'GitHub / 個人用',
+      'GitHub / 仕事用',
+      { purpose_type: '仕事用', purpose_description: '共同プロジェクトのコードと課題を管理する。' },
     ],
     [
       'Google',
       '生活',
       'iCloudキーチェーン',
-      '認証アプリ',
+      '認証アプリ::Google Authenticator',
       '利用中',
       14,
       'Google アカウント',
+      {
+        login_id: 'personal@example.com',
+        registered_email: 'personal@example.com',
+        purpose_type: '個人用',
+        purpose_description: '個人メールと写真のバックアップに使う。',
+      },
+    ],
+    [
+      'Google',
+      '生活',
+      'Bitwarden',
+      '認証アプリ::Google Authenticator',
+      '利用中',
+      14,
+      '',
+      {
+        login_id: 'work@example.com',
+        registered_email: 'work@example.com',
+        purpose_type: '仕事用',
+        purpose_description: '仕事の連絡と共有カレンダーの管理に使う。',
+      },
     ],
     [
       'Amazon',
@@ -52,6 +74,7 @@ export function demoAccounts() {
       '利用中',
       32,
       'Amazon / 買い物',
+      { purpose_type: '家族用', purpose_description: '家族で使う日用品を注文する。' },
     ],
     [
       'Figma',
@@ -100,6 +123,7 @@ export function demoAccounts() {
         status,
         days,
         storage_item,
+        details,
       ],
       index,
     ) => ({
@@ -120,6 +144,7 @@ export function demoAccounts() {
       registered_email: 'sample@example.com',
       last_reviewed_on: days === null ? null : daysAgo(days),
       notes: '表示確認用の架空のデータです。',
+      ...details,
       created_at: `${daysAgo(index + 1)}T09:00:00+09:00`,
       updated_at: `${daysAgo(index + 1)}T09:00:00+09:00`,
     }),

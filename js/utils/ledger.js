@@ -86,6 +86,8 @@ export function blankAccount() {
     storage_item: '',
     two_factor: '',
     category: '',
+    purpose_type: '',
+    purpose_description: '',
     status: '利用中',
     last_reviewed_on: '',
     notes: '',
@@ -118,6 +120,10 @@ export function validateAccount(account, today = todayString()) {
     return 'パス更新日を確認してください。';
   if (account.last_reviewed_on && account.last_reviewed_on > today)
     return 'パス更新日に未来の日付は指定できません。';
+  if (account.purpose_type?.trim().length > 100)
+    return '用途種別は100文字以内にしてください。';
+  if (account.purpose_description?.trim().length > 5000)
+    return '用途の説明は5000文字以内で入力してください。';
   return '';
 }
 
@@ -133,6 +139,8 @@ export function filterAccounts(accounts, filters, today = todayString()) {
   const terms = query.split(/\s+/).filter(Boolean);
   return accounts.filter((account) => {
     if (filters.category && account.category !== filters.category) return false;
+    if (filters.purpose != null && (account.purpose_type ?? '') !== filters.purpose)
+      return false;
     if (filters.status && account.status !== filters.status) return false;
     const review = reviewStatus(account, today);
     if (filters.review === 'needed' && !review.needsReview) return false;

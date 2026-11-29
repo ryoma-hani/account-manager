@@ -19,13 +19,13 @@ try {
     { demoAccounts },
     { popularSites, suggestSiteCategory },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=7'),
+    import('./sfc-loader.js?v=8'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=4'),
+    import('./services/accounts.js?v=5'),
     import('./services/supabase.js'),
-    import('./utils/ledger.js?v=5'),
-    import('./config/options.js?v=2'),
-    import('./services/demo.js?v=5'),
+    import('./utils/ledger.js?v=6'),
+    import('./config/options.js?v=3'),
+    import('./services/demo.js?v=6'),
     import('./config/site-catalog.js?v=2'),
   ]);
   const { createApp, defineAsyncComponent } = window.Vue;

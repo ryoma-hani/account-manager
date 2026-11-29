@@ -114,6 +114,13 @@
           <option value="app">スマホアプリ対応</option>
           <option value="app-only">アプリのみ（URLなし）</option>
         </select>
+        <select v-model="filters.purpose" class="purpose-filter" aria-label="用途種別で絞り込み">
+          <option :value="null">すべての用途種別</option>
+          <option v-for="purpose in purposeTypes" :key="purpose" :value="purpose">
+            {{ purpose }}
+          </option>
+          <option value="">用途種別未設定</option>
+        </select>
       </div>
       <div class="category-row">
         <div class="category-tabs" aria-label="カテゴリで絞り込み">
@@ -233,6 +240,7 @@
                 <col class="id-column" />
                 <col class="url-column" />
                 <col class="category-column" />
+                <col class="purpose-column" />
                 <col class="storage-column" />
                 <col class="factor-column" />
                 <col class="actions-column" />
@@ -243,6 +251,7 @@
                   <th scope="col">ログインID</th>
                   <th scope="col">ログインURL・アプリ</th>
                   <th scope="col">カテゴリ</th>
+                  <th scope="col">用途</th>
                   <th scope="col">パスワードの保管場所</th>
                   <th scope="col">2段階認証</th>
                   <th class="actions-heading" scope="col">操作</th>
@@ -322,6 +331,17 @@
                   </td>
                   <td class="category-cell" data-label="カテゴリ">
                     {{ account.category || '未分類' }}
+                  </td>
+                  <td class="purpose-cell" data-label="用途">
+                    <span v-if="account.purpose_type" class="purpose-tag">{{ account.purpose_type }}</span>
+                    <span v-else class="missing-value">未設定</span>
+                    <details v-if="account.purpose_description" class="purpose-details">
+                      <summary>
+                        <span class="purpose-show">説明を見る</span>
+                        <span class="purpose-hide">説明を閉じる</span>
+                      </summary>
+                      <p>{{ account.purpose_description }}</p>
+                    </details>
                   </td>
                   <td class="storage-cell" data-label="保管場所">
                     <div v-if="storageLinkFor(account)" class="storage-links">
@@ -435,7 +455,7 @@ import {
 const mobileLayoutKey = 'account-manager.mobile-layout';
 
 function defaultFilters() {
-  return { search: '', category: '', storage: null, access: '', review: '' };
+  return { search: '', category: '', storage: null, access: '', purpose: null, review: '' };
 }
 
 function displayTwoFactor(value = '') {
@@ -488,6 +508,13 @@ export default {
         ]),
       ];
     },
+    purposeTypes() {
+      return [...new Set([
+        ...(this.options.purpose_type ?? []),
+        ...this.accounts.map((account) => account.purpose_type),
+        this.filters.purpose,
+      ].filter(Boolean))];
+    },
     storageLocations() {
       return [
         ...new Set([
@@ -519,7 +546,8 @@ export default {
       ]));
     },
     hasFilters() {
-      return this.filters.storage !== null || Object.values(this.filters).some(Boolean);
+      return this.filters.storage !== null || this.filters.purpose !== null ||
+        Object.values(this.filters).some(Boolean);
     },
     visibleAccounts() {
       return filterAccounts(this.scopedAccounts, this.filters, this.today).sort(
@@ -602,6 +630,7 @@ export default {
     showStorageReviews() {
       this.filters.search = '';
       this.filters.category = '';
+      this.filters.purpose = null;
       this.filters.review = 'needed';
     },
     avatarColor(account) {

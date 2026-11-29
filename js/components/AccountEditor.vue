@@ -197,13 +197,40 @@
                 type="date"
                 :max="today"
             /></label>
+          </div>
+        </fieldset>
+        <fieldset :disabled="saving">
+          <legend>用途</legend>
+          <div class="form-grid">
+            <label class="field" for="account-purpose-type">
+              <span>用途種別</span>
+              <select id="account-purpose-type" v-model="form.purpose_type">
+                <option value="">未設定</option>
+                <option v-for="value in choices('purpose_type')" :key="value">{{ value }}</option>
+              </select>
+            </label>
+            <label class="field field-wide" for="account-purpose-description">
+              <span>用途の説明</span>
+              <textarea
+                id="account-purpose-description"
+                v-model="form.purpose_description"
+                rows="3"
+                placeholder="例：仕事の連絡と共有カレンダーの管理"
+                maxlength="5000"
+              ></textarea>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset :disabled="saving">
+          <legend>補足</legend>
+          <div class="form-grid">
             <label class="field field-wide" for="account-notes"
               ><span>メモ</span
               ><textarea
                 id="account-notes"
                 v-model="form.notes"
                 rows="3"
-                placeholder="用途や見直すときのメモ。パスワードは書かないでください。"
+                placeholder="利用時の補足や見直すときのメモ。パスワードは書かないでください。"
                 maxlength="5000"
               ></textarea>
             </label>
