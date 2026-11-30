@@ -719,7 +719,7 @@ button.summary-card:hover {
   width: 205px;
 }
 .accounts-table .url-column {
-  width: 240px;
+  width: 208px;
 }
 .accounts-table .category-column {
   width: 96px;
@@ -774,10 +774,9 @@ button.summary-card:hover {
 }
 .url-cell a {
   display: block;
-  overflow: hidden;
   color: var(--green);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .url-cell a:hover {
   text-decoration: underline;
