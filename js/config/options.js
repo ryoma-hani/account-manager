@@ -32,7 +32,7 @@ export const defaultOptions = Object.freeze({
     '1Password',
     'iCloudキーチェーン',
     'Bitwarden',
-    'ノートン パスワード マネージャー',
+    'ノートンPM',
     'ブラウザ(Chrome等)',
     '紙のノート',
     'その他',
@@ -65,6 +65,13 @@ export function freshOptions() {
   );
 }
 
+export function normalizeStorageLocation(value) {
+  const label = (value ?? '').trim();
+  return label.replace(/\s+/g, '') === 'ノートンパスワードマネージャー'
+    ? 'ノートンPM'
+    : label;
+}
+
 export function normalizeOptions(value) {
   const result = freshOptions();
   for (const { key } of optionFields) {
@@ -73,7 +80,7 @@ export function normalizeOptions(value) {
         ...new Set(
           value[key]
             .filter((item) => typeof item === 'string')
-            .map((item) => item.trim())
+            .map((item) => key === 'storage_location' ? normalizeStorageLocation(item) : item.trim())
             .filter(Boolean),
         ),
       ];

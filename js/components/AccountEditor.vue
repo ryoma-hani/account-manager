@@ -83,6 +83,7 @@
                 <option
                   v-for="value in choices('storage_location')"
                   :key="value"
+                  :disabled="!options.storage_location.includes(value)"
                 >
                   {{ value }}
                 </option>

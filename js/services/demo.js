@@ -79,7 +79,7 @@ export function demoAccounts() {
     [
       'Figma',
       '仕事',
-      'ノートン パスワード マネージャー',
+      'ノートンPM',
       '認証アプリ',
       '利用中',
       103,

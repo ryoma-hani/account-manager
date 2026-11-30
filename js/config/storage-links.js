@@ -8,5 +8,6 @@ export const storageLinks = Object.freeze({
     app: 'bitwarden://',
   }),
   'ノートン パスワード マネージャー': nortonLinks,
+  'ノートンPM': nortonLinks,
   'Norton Password Manager': nortonLinks,
 });

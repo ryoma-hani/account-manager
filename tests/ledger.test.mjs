@@ -12,7 +12,8 @@ import {
   accountPayload,
   choicesFor,
 } from '../js/utils/ledger.js';
-import { normalizeOptions, freshOptions } from '../js/config/options.js';
+import { normalizeOptions, normalizeStorageLocation, freshOptions } from '../js/config/options.js';
+import { storageLinks } from '../js/config/storage-links.js';
 
 const account = {
   ...blankAccount(),
@@ -187,4 +188,15 @@ test('用途はカテゴリとメモとは別に保存し、未設定を指定�
   assert.deepEqual(filterAccounts(rows, { purpose: '仕事用', category: '開発' }), [work]);
   assert.deepEqual(filterAccounts(rows, { purpose: '仕事用', category: '生活' }), []);
   assert.deepEqual(filterAccounts(rows, { search: '共有カレンダー' }), [work]);
+});
+
+test('ノートンの旧名と新名を1つの選択肢にまとめ、同じWeb版を開く', () => {
+  const legacy = 'ノートン パスワード マネージャー';
+  const normalized = normalizeStorageLocation('ノートン　パスワード　マネージャー');
+  assert.equal(normalized, 'ノートンPM');
+  assert.equal(storageLinks[normalized].web, storageLinks[legacy].web);
+  assert.deepEqual(normalizeOptions({ storage_location: [legacy, 'Bitwarden', normalized] }).storage_location,
+    [normalized, 'Bitwarden']);
+  assert.deepEqual(normalizeOptions({ storage_location: ['Bitwarden'] }).storage_location,
+    ['Bitwarden']);
 });

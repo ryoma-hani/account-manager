@@ -103,7 +103,7 @@
           aria-label="保管場所で絞り込み"
         >
           <option :value="null">すべての保管場所</option>
-          <option v-for="location in storageLocations" :key="location" :value="location">
+          <option v-for="location in options.storage_location" :key="location" :value="location">
             {{ location }}
           </option>
           <option value="">保管場所未設定</option>
@@ -116,7 +116,7 @@
         </select>
         <select v-model="filters.purpose" class="purpose-filter" aria-label="用途種別で絞り込み">
           <option :value="null">すべての用途種別</option>
-          <option v-for="purpose in purposeTypes" :key="purpose" :value="purpose">
+          <option v-for="purpose in options.purpose_type" :key="purpose" :value="purpose">
             {{ purpose }}
           </option>
           <option value="">用途種別未設定</option>
@@ -131,7 +131,7 @@
           >
             すべて<span>{{ scopedAccounts.length }}</span></button
           ><button
-            v-for="category in categories"
+            v-for="category in options.category"
             :key="category"
             :class="{ active: filters.category === category }"
             :aria-pressed="filters.category === category"
@@ -500,30 +500,6 @@ export default {
         (account) => reviewStatus(account, this.today).needsReview,
       ).length;
     },
-    categories() {
-      return [
-        ...new Set([
-          ...this.options.category,
-          ...this.accounts.map((account) => account.category).filter(Boolean),
-        ]),
-      ];
-    },
-    purposeTypes() {
-      return [...new Set([
-        ...(this.options.purpose_type ?? []),
-        ...this.accounts.map((account) => account.purpose_type),
-        this.filters.purpose,
-      ].filter(Boolean))];
-    },
-    storageLocations() {
-      return [
-        ...new Set([
-          ...this.options.storage_location,
-          ...this.accounts.map((account) => account.storage_location?.trim()),
-          this.filters.storage,
-        ].filter(Boolean)),
-      ];
-    },
     storageSummaryLabel() {
       if (this.filters.storage === null) return 'すべての保管場所';
       return this.filters.storage || '保管場所未設定';
@@ -566,6 +542,16 @@ export default {
           return a.service_name.localeCompare(b.service_name, 'ja');
         },
       );
+    },
+  },
+  watch: {
+    options(options) {
+      if (this.filters.storage && !options.storage_location.includes(this.filters.storage))
+        this.filters.storage = null;
+      if (this.filters.purpose && !options.purpose_type.includes(this.filters.purpose))
+        this.filters.purpose = null;
+      if (this.filters.category && !options.category.includes(this.filters.category))
+        this.filters.category = '';
     },
   },
   mounted() {

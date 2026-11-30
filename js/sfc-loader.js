@@ -1,6 +1,6 @@
 import * as ledger from './utils/ledger.js?v=6';
-import * as optionsConfig from './config/options.js?v=3';
-import * as storageLinksConfig from './config/storage-links.js';
+import * as optionsConfig from './config/options.js?v=4';
+import * as storageLinksConfig from './config/storage-links.js?v=2';
 import * as mobileAppLinks from './config/mobile-app-links.js?v=4';
 import * as auth from './services/auth.js?v=2';
 

@@ -1,9 +1,13 @@
 import { supabase } from './supabase.js';
 import { accountPayload } from '../utils/ledger.js?v=6';
-import { normalizeOptions } from '../config/options.js?v=3';
+import { normalizeOptions, normalizeStorageLocation } from '../config/options.js?v=4';
 
 const fields =
   'id,user_id,service_name,login_url,has_mobile_app,login_id,registered_email,storage_location,storage_item,passkey_location,two_factor,category,purpose_type,purpose_description,status,last_reviewed_on,notes,created_at,updated_at';
+
+function normalizeAccount(account) {
+  return { ...account, storage_location: normalizeStorageLocation(account.storage_location) };
+}
 
 export async function listAccounts(userId) {
   const result = [];
@@ -17,13 +21,13 @@ export async function listAccounts(userId) {
       .order('id')
       .range(offset, offset + 499);
     if (error) throw error;
-    result.push(...data);
+    result.push(...data.map(normalizeAccount));
     if (data.length < 500) return result;
   }
 }
 
 export async function upsertAccount(account, userId) {
-  const payload = accountPayload(account);
+  const payload = normalizeAccount(accountPayload(account));
   const query = account.id
     ? supabase
         .from('accounts')
@@ -33,7 +37,7 @@ export async function upsertAccount(account, userId) {
     : supabase.from('accounts').insert({ ...payload, user_id: userId });
   const { data, error } = await query.select(fields).single();
   if (error) throw error;
-  return data;
+  return normalizeAccount(data);
 }
 
 export async function removeAccount(id, userId) {
@@ -57,7 +61,7 @@ export async function reviewAccount(id, userId, date) {
     .select(fields)
     .single();
   if (error) throw error;
-  return data;
+  return normalizeAccount(data);
 }
 
 export async function readOptions(userId) {

@@ -598,14 +598,10 @@ button.summary-card:hover {
 .access-filter,
 .purpose-filter {
   font-size: 10px;
-  width: min(100%, 248px);
+  width: min(100%, 174px);
   min-width: 0;
   height: 40px;
   border-color: #e7ece8;
-}
-.access-filter,
-.purpose-filter {
-  width: min(100%, 174px);
 }
 .category-row {
   border-bottom: 1px solid var(--line);

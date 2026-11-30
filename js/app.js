@@ -15,17 +15,17 @@ try {
     repository,
     { errorMessage },
     ledger,
-    { freshOptions },
+    { freshOptions, normalizeOptions },
     { demoAccounts },
     { popularSites, suggestSiteCategory },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=8'),
+    import('./sfc-loader.js?v=9'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=5'),
+    import('./services/accounts.js?v=6'),
     import('./services/supabase.js'),
     import('./utils/ledger.js?v=6'),
-    import('./config/options.js?v=3'),
-    import('./services/demo.js?v=6'),
+    import('./config/options.js?v=4'),
+    import('./services/demo.js?v=7'),
     import('./config/site-catalog.js?v=2'),
   ]);
   const { createApp, defineAsyncComponent } = window.Vue;
@@ -369,7 +369,7 @@ try {
         this.settingsError = '';
         try {
           const updated = this.isDemo
-            ? options
+            ? normalizeOptions(options)
             : await repository.writeOptions(options, this.session.user.id);
           if (generation !== dataGeneration) return;
           this.options = updated;
