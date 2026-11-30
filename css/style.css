@@ -2268,7 +2268,6 @@ dialog::backdrop {
     overflow-wrap: anywhere;
   }
   .mobile-card-layout .service-cell,
-  .mobile-card-layout .factor-cell,
   .mobile-card-layout .actions-cell {
     grid-column: 1 / -1;
   }
