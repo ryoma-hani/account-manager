@@ -239,10 +239,10 @@
                 <col class="service-column" />
                 <col class="id-column" />
                 <col class="url-column" />
-                <col class="category-column" />
-                <col class="purpose-column" />
                 <col class="storage-column" />
                 <col class="factor-column" />
+                <col class="category-column" />
+                <col class="purpose-column" />
                 <col class="actions-column" />
               </colgroup>
               <thead>
@@ -250,10 +250,10 @@
                   <th scope="col">サービス</th>
                   <th scope="col">ログインID</th>
                   <th scope="col">ログインURL・アプリ</th>
-                  <th scope="col">カテゴリ</th>
-                  <th scope="col">用途</th>
                   <th scope="col">パスワードの保管場所</th>
                   <th scope="col">2段階認証</th>
+                  <th scope="col">カテゴリ</th>
+                  <th scope="col">用途</th>
                   <th class="actions-heading" scope="col">操作</th>
                 </tr>
               </thead>
@@ -329,20 +329,6 @@
                       referrerpolicy="no-referrer"
                     >{{ mobileAppLinks.get(account.id).label }}<app-icon name="external" :size="12" /></a>
                   </td>
-                  <td class="category-cell" data-label="カテゴリ">
-                    {{ account.category || '未分類' }}
-                  </td>
-                  <td class="purpose-cell" data-label="用途">
-                    <span v-if="account.purpose_type" class="purpose-tag">{{ account.purpose_type }}</span>
-                    <span v-else class="missing-value">未設定</span>
-                    <details v-if="account.purpose_description" class="purpose-details">
-                      <summary>
-                        <span class="purpose-show">説明を見る</span>
-                        <span class="purpose-hide">説明を閉じる</span>
-                      </summary>
-                      <p>{{ account.purpose_description }}</p>
-                    </details>
-                  </td>
                   <td class="storage-cell" data-label="保管場所">
                     <div v-if="storageLinkFor(account)" class="storage-links">
                       <a
@@ -382,6 +368,20 @@
                       />{{ twoFactorLabel(account) }}</span
                     >
                     <span v-if="account.passkey_location" class="cell-secondary passkey-location">パスキーの保管先：{{ account.passkey_location }}</span>
+                  </td>
+                  <td class="category-cell" data-label="カテゴリ">
+                    {{ account.category || '未分類' }}
+                  </td>
+                  <td class="purpose-cell" data-label="用途">
+                    <span v-if="account.purpose_type" class="purpose-tag">{{ account.purpose_type }}</span>
+                    <span v-else class="missing-value">未設定</span>
+                    <details v-if="account.purpose_description" class="purpose-details">
+                      <summary>
+                        <span class="purpose-show">説明を見る</span>
+                        <span class="purpose-hide">説明を閉じる</span>
+                      </summary>
+                      <p>{{ account.purpose_description }}</p>
+                    </details>
                   </td>
                   <td class="actions-cell">
                     <div class="account-actions">
