@@ -21,7 +21,7 @@ export function demoAccounts() {
       'Notion',
       '仕事',
       '1Password',
-      '認証アプリ',
+      'メールアドレス::notion-2fa@example.com',
       '利用中',
       8,
       'Notion / 個人用',

@@ -443,6 +443,7 @@
 import AppIcon from '../components/AppIcon.vue';
 import { verifiedMobileAppLink } from '../config/mobile-app-links.js';
 import { storageLinks } from '../config/storage-links.js';
+import { displayTwoFactor } from '../utils/two-factor.js';
 import {
   reviewStatus,
   filterAccounts,
@@ -456,19 +457,6 @@ const mobileLayoutKey = 'account-manager.mobile-layout';
 
 function defaultFilters() {
   return { search: '', category: '', storage: null, access: '', purpose: null, review: '' };
-}
-
-function displayTwoFactor(value = '') {
-  const raw = String(value ?? '');
-  if (raw.startsWith('SMS::')) {
-    const separator = raw.lastIndexOf('::');
-    const carrier = raw.slice('SMS::'.length, separator);
-    const phoneNumber = raw.slice(separator + 2);
-    return `SMS（${carrier} ${phoneNumber}）`;
-  }
-  if (raw.startsWith('認証アプリ::'))
-    return `認証アプリ（${raw.slice('認証アプリ::'.length)}）`;
-  return raw;
 }
 
 export default {

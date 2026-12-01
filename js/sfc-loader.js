@@ -1,5 +1,6 @@
 import * as ledger from './utils/ledger.js?v=6';
-import * as optionsConfig from './config/options.js?v=4';
+import * as optionsConfig from './config/options.js?v=5';
+import * as twoFactor from './utils/two-factor.js';
 import * as storageLinksConfig from './config/storage-links.js?v=2';
 import * as mobileAppLinks from './config/mobile-app-links.js?v=4';
 import * as auth from './services/auth.js?v=2';
@@ -8,6 +9,7 @@ const base = new URL('../', import.meta.url);
 const moduleCache = Object.assign(Object.create(null), {
   vue: window.Vue,
   [new URL('./utils/ledger.js', import.meta.url).href]: ledger,
+  [new URL('./utils/two-factor.js', import.meta.url).href]: twoFactor,
   [new URL('./config/options.js', import.meta.url).href]: optionsConfig,
   [new URL('./config/storage-links.js', import.meta.url).href]:
     storageLinksConfig,

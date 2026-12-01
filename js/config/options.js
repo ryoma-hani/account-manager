@@ -1,3 +1,5 @@
+import { emailTwoFactorMethod } from '../utils/two-factor.js';
+
 export const optionFields = Object.freeze([
   {
     key: 'storage_location',
@@ -12,7 +14,7 @@ export const optionFields = Object.freeze([
   {
     key: 'two_factor',
     label: '2段階認証',
-    description: 'サービスで利用している追加の認証方法',
+    description: 'サービスで利用している追加の認証方法。メールアドレスは標準の選択肢です',
   },
   {
     key: 'category',
@@ -41,9 +43,9 @@ export const defaultOptions = Object.freeze({
   two_factor: Object.freeze([
     'なし',
     'SMS',
+    emailTwoFactorMethod,
     '認証アプリ',
     'パスキー',
-    'セキュリティキー',
   ]),
   category: Object.freeze([
     '仕事',
@@ -81,11 +83,13 @@ export function normalizeOptions(value) {
           value[key]
             .filter((item) => typeof item === 'string')
             .map((item) => key === 'storage_location' ? normalizeStorageLocation(item) : item.trim())
-            .filter(Boolean),
+            .filter((item) => item && (key !== 'two_factor' || item !== 'セキュリティキー')),
         ),
       ];
       if (cleaned.length) result[key] = cleaned;
     }
   }
+  if (!result.two_factor.includes(emailTwoFactorMethod))
+    result.two_factor.push(emailTwoFactorMethod);
   return result;
 }

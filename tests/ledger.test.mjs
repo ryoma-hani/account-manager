@@ -14,6 +14,7 @@ import {
 } from '../js/utils/ledger.js';
 import { normalizeOptions, normalizeStorageLocation, freshOptions } from '../js/config/options.js';
 import { storageLinks } from '../js/config/storage-links.js';
+import { displayTwoFactor, parseTwoFactor, emailTwoFactorMethod, twoFactorEmailMaxLength } from '../js/utils/two-factor.js';
 
 const account = {
   ...blankAccount(),
@@ -199,4 +200,24 @@ test('ノートンの旧名と新名を1つの選択肢にまとめ、同じWeb�
     [normalized, 'Bitwarden']);
   assert.deepEqual(normalizeOptions({ storage_location: ['Bitwarden'] }).storage_location,
     ['Bitwarden']);
+});
+
+test('認証メールの受け取り先を登録・表示し、旧来の2段階認証も読める', () => {
+  const email = 'verify@example.com';
+  const saved = `${emailTwoFactorMethod}::${email}`;
+  assert.deepEqual(parseTwoFactor(saved), { method: emailTwoFactorMethod, email });
+  assert.equal(displayTwoFactor(saved), `メールアドレス（${email}）`);
+  assert.equal(accountPayload({ ...account, two_factor: saved }).two_factor, saved);
+  assert.equal(`${emailTwoFactorMethod}::`.length + twoFactorEmailMaxLength, 100);
+  assert.equal(displayTwoFactor('SMS::povo::090-0000-0000'), 'SMS（povo 090-0000-0000）');
+  assert.equal(displayTwoFactor('認証アプリ::Google Authenticator'), '認証アプリ（Google Authenticator）');
+  assert.equal(displayTwoFactor('セキュリティキー'), 'セキュリティキー');
+  assert.equal(displayTwoFactor('SMS'), 'SMS');
+});
+
+test('保存済みの認証方法の設定にもメールアドレスを追加して旧選択肢を外す', () => {
+  assert.deepEqual(normalizeOptions({ two_factor: ['SMS', 'セキュリティキー', 'カスタム'] }).two_factor,
+    ['SMS', 'カスタム', emailTwoFactorMethod]);
+  assert.deepEqual(normalizeOptions({ two_factor: [emailTwoFactorMethod] }).two_factor, [emailTwoFactorMethod]);
+  assert.equal(freshOptions().two_factor.includes('セキュリティキー'), false);
 });

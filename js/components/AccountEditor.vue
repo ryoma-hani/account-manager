@@ -93,7 +93,11 @@
               ><span>2段階認証</span
               ><select id="two-factor" v-model="form.two_factor">
                 <option value="">未設定・未確認</option>
-                <option v-for="value in choices('two_factor')" :key="value">
+                <option
+                  v-for="value in choices('two_factor')"
+                  :key="value"
+                  :disabled="!options.two_factor.includes(value)"
+                >
                   {{ value }}
                 </option>
               </select></label
@@ -128,6 +132,19 @@
               <small v-if="!phoneLines.length" class="factor-detail-help">
                 先にワークスペースの「電話番号」で携帯会社と番号を登録してください。
               </small>
+            </label>
+            <label v-if="form.two_factor === emailTwoFactorMethod" class="field" for="two-factor-email">
+              <span>認証メールの受け取り先</span>
+              <input
+                id="two-factor-email"
+                v-model.trim="twoFactorEmail"
+                type="email"
+                autocomplete="off"
+                autocapitalize="none"
+                :maxlength="twoFactorEmailMaxLength"
+                placeholder="you@example.com"
+                required
+              />
             </label>
             <template v-if="form.two_factor === '認証アプリ'">
               <label class="field" for="authenticator-app">
@@ -283,6 +300,12 @@ import {
   validateAccount,
   displayDate,
 } from '../utils/ledger.js';
+import {
+  emailTwoFactorMethod,
+  parseTwoFactor,
+  twoFactorEmailMaxLength,
+  twoFactorMaxLength,
+} from '../utils/two-factor.js';
 
 const authenticatorApps = [
   'Google Authenticator',
@@ -292,19 +315,6 @@ const authenticatorApps = [
   'iCloudパスワード',
   'Bitwarden',
 ];
-
-function parseTwoFactor(value = '') {
-  const raw = String(value ?? '');
-  if (raw.startsWith('SMS::')) {
-    const separator = raw.lastIndexOf('::');
-    const carrier = raw.slice('SMS::'.length, separator);
-    const phoneNumber = raw.slice(separator + 2);
-    return { method: 'SMS', carrier, phoneNumber, appName: '' };
-  }
-  if (raw.startsWith('認証アプリ::'))
-    return { method: '認証アプリ', appName: raw.slice('認証アプリ::'.length) };
-  return { method: raw, carrier: '', phoneNumber: '', appName: '' };
-}
 
 export default {
   components: { AppIcon },
@@ -340,9 +350,12 @@ export default {
       showStatusField: false,
       categorySelected: false,
       authenticatorApps,
+      emailTwoFactorMethod,
+      twoFactorEmailMaxLength,
+      twoFactorEmail: parsed.email ?? '',
       twoFactorPhoneLineId: matchingLine?.id ?? '',
       authenticatorChoice: knownApp ? parsed.appName : parsed.appName ? 'other' : '',
-      customAuthenticator: knownApp ? '' : parsed.appName,
+      customAuthenticator: knownApp ? '' : parsed.appName ?? '',
       validation: '',
       today: todayString(),
     };
@@ -406,6 +419,14 @@ export default {
         if (!line) this.validation = 'SMSを受け取る電話番号を選択してください。';
         else value.two_factor = `SMS::${line.carrier}::${line.phone_number}`;
       }
+      if (!this.validation && value.two_factor === emailTwoFactorMethod) {
+        const email = this.twoFactorEmail.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+          this.validation = '認証メールの受け取り先を確認してください。';
+        else if (email.length > twoFactorEmailMaxLength)
+          this.validation = `認証メールの受け取り先は${twoFactorEmailMaxLength}文字以内で入力してください。`;
+        else value.two_factor = `${emailTwoFactorMethod}::${email}`;
+      }
       if (!this.validation && value.two_factor === '認証アプリ') {
         const appName =
           this.authenticatorChoice === 'other'
@@ -414,7 +435,7 @@ export default {
         if (!appName) this.validation = '使用している認証アプリを選択してください。';
         else value.two_factor = `認証アプリ::${appName}`;
       }
-      if (!this.validation && value.two_factor.length > 100)
+      if (!this.validation && value.two_factor.length > twoFactorMaxLength)
         this.validation =
           '2段階認証の詳細が長すぎます。会社名またはアプリ名を短くしてください。';
       if (!this.validation) this.$emit('save', value);

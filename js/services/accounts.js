@@ -1,6 +1,6 @@
 import { supabase } from './supabase.js';
 import { accountPayload } from '../utils/ledger.js?v=6';
-import { normalizeOptions, normalizeStorageLocation } from '../config/options.js?v=4';
+import { normalizeOptions, normalizeStorageLocation } from '../config/options.js?v=5';
 
 const fields =
   'id,user_id,service_name,login_url,has_mobile_app,login_id,registered_email,storage_location,storage_item,passkey_location,two_factor,category,purpose_type,purpose_description,status,last_reviewed_on,notes,created_at,updated_at';
