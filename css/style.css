@@ -716,7 +716,7 @@ button.summary-card:hover {
   width: var(--service-column-width);
 }
 .accounts-table .id-column {
-  width: 205px;
+  width: 235px;
 }
 .accounts-table .url-column {
   width: 208px;
@@ -731,7 +731,7 @@ button.summary-card:hover {
   width: 172px;
 }
 .accounts-table .factor-column {
-  width: 190px;
+  width: 225px;
 }
 .accounts-table .actions-column {
   width: 108px;
