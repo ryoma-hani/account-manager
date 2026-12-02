@@ -74,6 +74,29 @@
           </div>
         </fieldset>
         <fieldset :disabled="saving">
+          <legend>ソーシャルログイン</legend>
+          <div class="form-grid">
+            <label class="field" for="uses-social-login">
+              <span>ソーシャルログインの利用</span>
+              <select id="uses-social-login" v-model="form.uses_social_login">
+                <option :value="null">未確認</option>
+                <option :value="true">あり</option>
+                <option :value="false">なし</option>
+              </select>
+            </label>
+            <label v-if="form.uses_social_login" class="field" for="social-login-account">
+              <span>ログインに使うアカウント</span>
+              <select id="social-login-account" v-model="form.social_login_account_id" required>
+                <option :value="null" disabled>登録済みのアカウントを選択</option>
+                <option v-for="item in socialAccounts" :key="item.id" :value="item.id">
+                  {{ socialAccountLabel(item) }}
+                </option>
+              </select>
+              <small v-if="!socialAccounts.length" class="field-note">先にログインに使うアカウントを台帳に登録してください。</small>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset :disabled="saving">
           <legend>保管先と認証</legend>
           <div class="form-grid storage-auth-grid">
             <label class="field" for="storage-location"
@@ -294,6 +317,7 @@
 import AppIcon from './AppIcon.vue';
 import {
   blankAccount,
+  socialAccountLabel,
   todayString,
   choicesFor,
   reviewStatus,
@@ -320,6 +344,7 @@ export default {
   components: { AppIcon },
   props: {
     account: Object,
+    accounts: { type: Array, required: true },
     initialValues: Object,
     suggestCategory: { type: Function, default: () => '' },
     options: { type: Object, required: true },
@@ -361,6 +386,10 @@ export default {
     };
   },
   computed: {
+    socialAccounts() {
+      return this.accounts.filter((item) => item.id !== this.account?.id)
+        .sort((a, b) => socialAccountLabel(a).localeCompare(socialAccountLabel(b), 'ja'));
+    },
     suggestedCategory() {
       if (this.account?.category || this.categorySelected) return '';
       const category = this.suggestCategory(
@@ -390,6 +419,7 @@ export default {
   },
   methods: {
     displayDate,
+    socialAccountLabel,
     choices(key) {
       return choicesFor(key, this.options, this.form[key]);
     },

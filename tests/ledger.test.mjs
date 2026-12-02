@@ -221,3 +221,17 @@ test('保存済みの認証方法の設定にもメールアドレスを追加�
   assert.deepEqual(normalizeOptions({ two_factor: [emailTwoFactorMethod] }).two_factor, [emailTwoFactorMethod]);
   assert.equal(freshOptions().two_factor.includes('セキュリティキー'), false);
 });
+
+test('ソーシャルログインの未確認・なし・ありを区別し、自己参照と選択漏れを防ぐ', () => {
+  const linked = { ...account, id: 'service', uses_social_login: true, social_login_account_id: 'personal-google' };
+  assert.equal(accountPayload({}).uses_social_login, null);
+  assert.equal(validateAccount(linked), '');
+  assert.equal(accountPayload(linked).social_login_account_id, 'personal-google');
+  assert.ok(validateAccount({ ...linked, social_login_account_id: null }));
+  assert.ok(validateAccount({ ...linked, social_login_account_id: linked.id }));
+  for (const status of [false, null]) {
+    const payload = accountPayload({ ...linked, uses_social_login: status });
+    assert.equal(payload.uses_social_login, status);
+    assert.equal(payload.social_login_account_id, null);
+  }
+});

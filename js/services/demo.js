@@ -1,4 +1,4 @@
-import { blankAccount, todayString } from '../utils/ledger.js?v=6';
+import { blankAccount, todayString } from '../utils/ledger.js?v=7';
 
 function daysAgo(days) {
   const date = new Date();
@@ -80,10 +80,11 @@ export function demoAccounts() {
       'Figma',
       '仕事',
       'ノートンPM',
-      '認証アプリ',
+      '認証アプリ::Google Authenticator',
       '利用中',
       103,
       'Figma / デザイン',
+      { uses_social_login: true, social_login_account_id: 'sample-5' },
     ],
     [
       'Netflix',

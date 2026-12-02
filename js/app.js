@@ -19,13 +19,13 @@ try {
     { demoAccounts },
     { popularSites, suggestSiteCategory },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=10'),
+    import('./sfc-loader.js?v=11'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=7'),
+    import('./services/accounts.js?v=8'),
     import('./services/supabase.js'),
-    import('./utils/ledger.js?v=6'),
+    import('./utils/ledger.js?v=7'),
     import('./config/options.js?v=5'),
-    import('./services/demo.js?v=8'),
+    import('./services/demo.js?v=9'),
     import('./config/site-catalog.js?v=2'),
   ]);
   const { createApp, defineAsyncComponent } = window.Vue;
@@ -303,7 +303,9 @@ try {
           );
         } catch (error) {
           if (generation === dataGeneration)
-            this.formError = errorMessage(error);
+            this.formError = error.code === '23503'
+              ? '選択したアカウントが見つかりません。再読み込みして選び直してください。'
+              : errorMessage(error);
         } finally {
           this.saving = false;
         }
@@ -321,6 +323,11 @@ try {
         this.saving = true;
         this.deleteError = '';
         try {
+          const dependent = this.accounts.find((item) => item.social_login_account_id === target.id);
+          if (dependent) {
+            this.deleteError = '「' + dependent.service_name + '」のログインに使われています。先に紐付けを変更してください。';
+            return;
+          }
           if (!this.isDemo)
             await repository.removeAccount(target.id, this.session.user.id);
           if (generation !== dataGeneration) return;
@@ -329,7 +336,9 @@ try {
           this.notify('台帳からアカウントを削除しました。');
         } catch (error) {
           if (generation === dataGeneration)
-            this.deleteError = errorMessage(error);
+            this.deleteError = error.code === '23503'
+              ? '他のアカウントのログインに使われています。再読み込みして紐付けを確認してください。'
+              : errorMessage(error);
         } finally {
           this.saving = false;
         }

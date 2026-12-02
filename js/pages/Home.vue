@@ -307,6 +307,9 @@
                       :title="account.registered_email"
                       >{{ account.registered_email }}</span
                     >
+                    <span v-if="account.uses_social_login != null" class="cell-secondary">
+                      ソーシャルログイン：{{ account.uses_social_login ? socialLabels.get(account.social_login_account_id) : 'なし' }}
+                    </span>
                   </td>
                   <td class="url-cell" data-label="ログインURL・アプリ">
                     <a
@@ -448,6 +451,7 @@ import {
   reviewStatus,
   filterAccounts,
   matchesAccessMethod,
+  socialAccountLabel,
   safeUrl,
   displayDate,
   todayString,
@@ -503,6 +507,9 @@ export default {
       return this.storageAccounts.filter((account) =>
         matchesAccessMethod(account, this.filters.access),
       );
+    },
+    socialLabels() {
+      return new Map(this.accounts.map((item) => [item.id, socialAccountLabel(item)]));
     },
     mobileAppLinks() {
       return new Map(this.accounts.map((account) => [

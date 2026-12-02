@@ -81,6 +81,8 @@ export function blankAccount() {
     has_mobile_app: false,
     login_id: '',
     registered_email: '',
+    uses_social_login: null,
+    social_login_account_id: null,
     storage_location: '',
     passkey_location: '',
     storage_item: '',
@@ -101,14 +103,26 @@ export function accountPayload(account) {
       key === 'has_mobile_app' ? account[key] === true : String(account[key] ?? '').trim(),
     ]),
   );
+  payload.uses_social_login = typeof account.uses_social_login === 'boolean' ? account.uses_social_login : null;
+  payload.social_login_account_id = payload.uses_social_login && account.social_login_account_id
+    ? account.social_login_account_id : null;
   payload.last_reviewed_on = payload.last_reviewed_on || null;
   return payload;
+}
+
+export function socialAccountLabel(account) {
+  return [account.service_name, account.purpose_type, account.login_id || account.registered_email]
+    .filter(Boolean).join(' · ');
 }
 
 export function validateAccount(account, today = todayString()) {
   if (!account.service_name.trim()) return 'サービス名を入力してください。';
   if (account.service_name.trim().length > 200)
     return 'サービス名は200文字以内で入力してください。';
+  if (account.uses_social_login === true) {
+    if (!account.social_login_account_id) return 'ログインに使うアカウントを選んでください。';
+    if (account.social_login_account_id === account.id) return 'ログインに使う別のアカウントを選んでください。';
+  }
   if (account.login_url && !safeUrl(account.login_url))
     return 'ログインURLは、IDやパスワードを含まない http:// または https:// のURLを入力してください。';
   if (
@@ -146,6 +160,8 @@ export function filterAccounts(accounts, filters, today = todayString()) {
     if (filters.review === 'needed' && !review.needsReview) return false;
     if (filters.review === 'ok' && review.needsReview) return false;
     const searchableAccount = accountPayload(account);
+    delete searchableAccount.uses_social_login;
+    delete searchableAccount.social_login_account_id;
     delete searchableAccount.storage_item;
     delete searchableAccount.has_mobile_app;
     const text = Object.values(searchableAccount)
