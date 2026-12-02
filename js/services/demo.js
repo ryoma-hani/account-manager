@@ -1,4 +1,4 @@
-import { blankAccount, todayString } from '../utils/ledger.js?v=7';
+import { blankAccount, todayString } from '../utils/ledger.js?v=8';
 
 function daysAgo(days) {
   const date = new Date();
@@ -37,7 +37,7 @@ export function demoAccounts() {
       { purpose_type: '仕事用', purpose_description: '共同プロジェクトのコードと課題を管理する。' },
     ],
     [
-      'Google',
+      '個人用Googleアカウント',
       '生活',
       'iCloudキーチェーン',
       '認証アプリ::Google Authenticator',
@@ -52,7 +52,7 @@ export function demoAccounts() {
       },
     ],
     [
-      'Google',
+      '仕事用Googleアカウント',
       '生活',
       'Bitwarden',
       '認証アプリ::Google Authenticator',

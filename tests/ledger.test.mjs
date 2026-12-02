@@ -6,6 +6,7 @@ import {
   displayDate,
   filterAccounts,
   matchesAccessMethod,
+  isSocialLoginAccount,
   safeUrl,
   validateAccount,
   blankAccount,
@@ -234,4 +235,17 @@ test('ソーシャルログインの未確認・なし・ありを区別し、�
     assert.equal(payload.uses_social_login, status);
     assert.equal(payload.social_login_account_id, null);
   }
+});
+
+test('ソーシャルログインの候補は指定された6種類で、独自のアカウント名にも対応する', () => {
+  const candidates = [
+    'LINE', 'Apple ID', 'Yahoo! JAPAN ID', 'Facebook',
+    'Ｘ（旧Twitter）', '家計用googleアカウント', '個人用グーグルアカウント',
+  ];
+  for (const service_name of candidates) assert.equal(isSocialLoginAccount({ service_name }), true, service_name);
+  for (const service_name of ['GitHub', 'Figma', 'Netflix', 'Google Authenticator']) {
+    assert.equal(isSocialLoginAccount({ service_name }), false, service_name);
+  }
+  assert.equal(isSocialLoginAccount({ service_name: '仕事用', login_url: 'https://accounts.google.com/' }), true);
+  assert.equal(isSocialLoginAccount({ service_name: '仕事用', login_url: 'https://accounts.google.com.example.com/' }), false);
 });

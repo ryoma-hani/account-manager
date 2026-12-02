@@ -88,11 +88,14 @@
               <span>ログインに使うアカウント</span>
               <select id="social-login-account" v-model="form.social_login_account_id" required>
                 <option :value="null" disabled>登録済みのアカウントを選択</option>
+                <option v-if="savedSocialAccount" :value="savedSocialAccount.id" disabled>
+                  {{ savedSocialAccount.service_name }}
+                </option>
                 <option v-for="item in socialAccounts" :key="item.id" :value="item.id">
-                  {{ socialAccountLabel(item) }}
+                  {{ item.service_name }}
                 </option>
               </select>
-              <small v-if="!socialAccounts.length" class="field-note">先にログインに使うアカウントを台帳に登録してください。</small>
+              <small v-if="!socialAccounts.length" class="field-note">LINE、Apple、Yahoo! JAPAN、Facebook、X、Googleのアカウントを先に台帳に登録してください。</small>
             </label>
           </div>
         </fieldset>
@@ -317,7 +320,7 @@
 import AppIcon from './AppIcon.vue';
 import {
   blankAccount,
-  socialAccountLabel,
+  isSocialLoginAccount,
   todayString,
   choicesFor,
   reviewStatus,
@@ -387,8 +390,13 @@ export default {
   },
   computed: {
     socialAccounts() {
-      return this.accounts.filter((item) => item.id !== this.account?.id)
-        .sort((a, b) => socialAccountLabel(a).localeCompare(socialAccountLabel(b), 'ja'));
+      return this.accounts
+        .filter((item) => item.id !== this.account?.id && isSocialLoginAccount(item))
+        .sort((a, b) => a.service_name.localeCompare(b.service_name, 'ja'));
+    },
+    savedSocialAccount() {
+      const savedId = this.account?.social_login_account_id;
+      return this.accounts.find((item) => item.id === savedId && !isSocialLoginAccount(item));
     },
     suggestedCategory() {
       if (this.account?.category || this.categorySelected) return '';
@@ -419,7 +427,6 @@ export default {
   },
   methods: {
     displayDate,
-    socialAccountLabel,
     choices(key) {
       return choicesFor(key, this.options, this.form[key]);
     },

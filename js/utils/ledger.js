@@ -110,9 +110,23 @@ export function accountPayload(account) {
   return payload;
 }
 
-export function socialAccountLabel(account) {
-  return [account.service_name, account.purpose_type, account.login_id || account.registered_email]
-    .filter(Boolean).join(' · ');
+const socialProviderNames = /(?:^|[^a-z0-9])(?:line|ライン|apple|アップル|yahoo!?\s*japan|ヤフー(?:ジャパン)?|facebook|フェイスブック|x|twitter|google|グーグル)(?:\s*(?:の|旧)?\s*(?:アカウント|account|id|垢)|\s*\(旧?(?:twitter|x)|$)/;
+const socialProviderHosts = [
+  'access.line.me',
+  'account.apple.com',
+  'appleid.apple.com',
+  'login.yahoo.co.jp',
+  'facebook.com',
+  'x.com',
+  'twitter.com',
+  'accounts.google.com',
+];
+
+export function isSocialLoginAccount(account) {
+  const name = account.service_name.normalize('NFKC').trim().toLowerCase();
+  const host = displayHost(account.login_url).replace(/\.$/, '');
+  return socialProviderNames.test(name) ||
+    socialProviderHosts.some((domain) => host === domain || host.endsWith('.' + domain));
 }
 
 export function validateAccount(account, today = todayString()) {

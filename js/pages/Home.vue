@@ -451,7 +451,6 @@ import {
   reviewStatus,
   filterAccounts,
   matchesAccessMethod,
-  socialAccountLabel,
   safeUrl,
   displayDate,
   todayString,
@@ -509,7 +508,7 @@ export default {
       );
     },
     socialLabels() {
-      return new Map(this.accounts.map((item) => [item.id, socialAccountLabel(item)]));
+      return new Map(this.accounts.map((item) => [item.id, item.service_name]));
     },
     mobileAppLinks() {
       return new Map(this.accounts.map((account) => [
