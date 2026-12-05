@@ -18,6 +18,7 @@ try {
     { freshOptions, normalizeOptions },
     { demoAccounts },
     { popularSites, suggestSiteCategory },
+    { readExtensionDraft },
   ] = await Promise.all([
     import('./sfc-loader.js?v=12'),
     import('./services/auth.js?v=2'),
@@ -26,8 +27,10 @@ try {
     import('./utils/ledger.js?v=8'),
     import('./config/options.js?v=5'),
     import('./services/demo.js?v=10'),
-    import('./config/site-catalog.js?v=2'),
+    import('./config/site-catalog.js?v=3'),
+    import('./utils/extension-draft.js'),
   ]);
+  let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();
   const { createApp, defineAsyncComponent } = window.Vue;
   const component = (path) => defineAsyncComponent(() => loadSfc(path));
   let noticeTimer;
@@ -84,6 +87,8 @@ try {
     },
     mounted() {
       unsubscribe = auth.onSessionChange((_event, session) => this.syncSession(session));
+      if (extensionDraftRequested && !pendingExtensionDraft)
+        this.notify('下書きを受け取れませんでした。Vivaldiで「台帳に追加」を押し直してください。', 'error');
     },
     beforeUnmount() {
       unsubscribe?.();
@@ -96,6 +101,7 @@ try {
         if (this.isDemo && !session) return;
         const generation = ++authGeneration;
         if (session?.user.id !== this.session?.user.id) {
+          if (this.session) pendingExtensionDraft = null;
           this.workspaceReady = false;
           this.secondFactors = [];
           this.resetWorkspace();
@@ -188,12 +194,14 @@ try {
         this.accounts = demoAccounts();
         this.phoneLines = [];
         this.booting = false;
+        this.openExtensionDraft();
       },
       async logout() {
         if (this.saving || this.passwordSaving) return;
         this.authBusy = true;
         try {
           if (!this.isDemo) await auth.signOut();
+          pendingExtensionDraft = null;
           this.isDemo = false;
           this.syncSession(null);
           this.resetWorkspace();
@@ -220,6 +228,7 @@ try {
           this.accounts = accounts;
           this.options = options;
           this.phoneLines = phoneLines;
+          this.openExtensionDraft();
         } catch (error) {
           if (generation === dataGeneration) {
             this.accounts = [];
@@ -242,12 +251,21 @@ try {
         this.editorOpen = true;
       },
       openEditorForSite(site) {
-        this.sitePickerOpen = false;
-        this.editingAccount = null;
-        this.editorInitialValues = {
+        this.openNewAccount({
           service_name: site.name,
           login_url: site.url,
-        };
+        });
+      },
+      openExtensionDraft() {
+        if (!pendingExtensionDraft) return;
+        this.openNewAccount(pendingExtensionDraft);
+        pendingExtensionDraft = null;
+        this.notify('入力された内容を確認して保存してください。');
+      },
+      openNewAccount(initialValues) {
+        this.sitePickerOpen = false;
+        this.editingAccount = null;
+        this.editorInitialValues = initialValues;
         this.formError = '';
         this.editorOpen = true;
       },

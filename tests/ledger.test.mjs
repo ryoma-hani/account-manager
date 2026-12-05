@@ -249,3 +249,26 @@ test('ソーシャルログインの候補は指定された6種類で、独自�
   assert.equal(isSocialLoginAccount({ service_name: '仕事用', login_url: 'https://accounts.google.com/' }), true);
   assert.equal(isSocialLoginAccount({ service_name: '仕事用', login_url: 'https://accounts.google.com.example.com/' }), false);
 });
+
+test('拡張機能の下書きは候補サイトを解決し、選択したID以外の情報を取り込まない', async () => {
+  const { extensionDraftValues } = await import('../js/utils/extension-draft.js');
+  assert.deepEqual(extensionDraftValues({
+    sourceOrigin: 'https://github.com/signup?token=example#step',
+    loginId: ' sample@example.com ',
+    password: 'ignored',
+    id: 'ignored',
+  }), {
+    service_name: 'GitHub',
+    login_url: 'https://github.com/login',
+    login_id: 'sample@example.com',
+  });
+  assert.deepEqual(extensionDraftValues({
+    sourceOrigin: 'https://example.test/verify/example?token=example',
+    loginId: 'multiple\nlines',
+  }), {
+    service_name: 'example.test',
+    login_url: 'https://example.test/',
+    login_id: '',
+  });
+  assert.equal(extensionDraftValues({ sourceOrigin: 'javascript:alert(1)' }), null);
+});

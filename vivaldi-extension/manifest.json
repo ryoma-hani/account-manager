@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "台帳に追加",
+  "version": "1.0.0",
+  "minimum_chrome_version": "102",
+  "description": "開いているサービスからアカウント台帳の登録画面を開きます。",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "台帳に追加" },
+  "content_scripts": [
+    {
+      "matches": ["https://ryoma-hani.github.io/account-manager/*"],
+      "js": ["ledger-bridge.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

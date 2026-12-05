@@ -42,17 +42,22 @@ function hostname(url) {
   return '';
 }
 
+export function findSiteByUrl(url) {
+  const host = hostname(url);
+  if (!host) return;
+  return popularSites.find((site) =>
+    [hostname(site.url), ...(site.domains ?? [])].some(
+      (domain) => host === domain || host.endsWith('.' + domain),
+    ),
+  );
+}
+
 export function suggestSiteCategory(name, url) {
   const normalizedName = normalizeName(name);
   const byName = popularSites.find(
     (site) => normalizeName(site.name) === normalizedName,
   );
-  const host = hostname(url);
-  const byDomain = host && popularSites.find((site) =>
-    [hostname(site.url), ...(site.domains ?? [])].some(
-      (domain) => host === domain || host.endsWith('.' + domain),
-    ),
-  );
+  const byDomain = findSiteByUrl(url);
   if (byName && byDomain && byName.category !== byDomain.category) return '';
   return (byName || byDomain)?.category ?? '';
 }
