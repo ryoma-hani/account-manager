@@ -2,15 +2,33 @@ const ledgerUrl = 'https://ryoma-hani.github.io/account-manager/?draft=vivaldi';
 const draftLifetime = 60_000;
 
 function selectedLoginId() {
-  // ページに表示されている選択文字だけを取得する。
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) return '';
-  const range = selection.getRangeAt(0);
-  const container = range.commonAncestorContainer;
-  const element = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
-  if (element?.closest('input, textarea, [contenteditable]') ||
-      document.activeElement?.matches('input, textarea, [contenteditable]')) return '';
-  const text = selection.toString().trim();
+  const active = document.activeElement;
+  let selectedText;
+  if (active instanceof HTMLInputElement) {
+    const autocomplete = active.autocomplete.toLowerCase().split(/\s+/);
+    const fieldNames = [active.id, active.name].map(
+      (name) => name.toLowerCase().replace(/[-_]/g, ''),
+    );
+    if (!['text', 'tel'].includes(active.type) ||
+        fieldNames.some((name) => /password|passcode|otp|pin|verificationcode|securitycode/.test(name)) ||
+        autocomplete.some((token) => ['current-password', 'new-password', 'one-time-code'].includes(token))) return '';
+    if (!autocomplete.some((token) => token === 'username' || token === 'email') &&
+        !fieldNames.some((name) => /^(loginid|userid|username|memberid|email|emailaddress|loginemail)$/.test(name))) return '';
+
+    const { selectionStart, selectionEnd } = active;
+    if (selectionStart === null || selectionEnd === null || selectionStart >= selectionEnd) return '';
+    selectedText = active.value.slice(selectionStart, selectionEnd);
+  } else {
+    if (active?.closest('textarea, [contenteditable]')) return '';
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) return '';
+    const { commonAncestorContainer } = selection.getRangeAt(0);
+    const element = commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+      ? commonAncestorContainer : commonAncestorContainer.parentElement;
+    if (element?.closest('input, textarea, [contenteditable]')) return '';
+    selectedText = selection.toString();
+  }
+  const text = selectedText.trim();
   return text.length <= 500 && !/[\x00-\x1f\x7f]/.test(text) ? text : '';
 }
 
