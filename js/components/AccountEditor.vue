@@ -247,7 +247,7 @@
                 自動入力の候補：{{ suggestedPurposeType }}
               </small>
             </label>
-            <label class="field field-wide" for="account-purpose-description">
+            <label v-if="selectedPurposeType" class="field field-wide" for="account-purpose-description">
               <span>用途の説明</span>
               <textarea
                 id="account-purpose-description"
