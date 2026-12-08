@@ -247,18 +247,27 @@
           <legend>用途</legend>
           <div class="form-grid">
             <label class="field" for="account-purpose-type">
-              <span>用途種別</span>
-              <select id="account-purpose-type" v-model="form.purpose_type">
+              <span id="account-purpose-type-label">用途種別</span>
+              <select
+                id="account-purpose-type"
+                v-model="selectedPurposeType"
+                aria-labelledby="account-purpose-type-label"
+                :aria-describedby="suggestedPurposeType ? 'account-purpose-suggestion' : null"
+              >
                 <option value="">未設定</option>
                 <option v-for="value in choices('purpose_type')" :key="value">{{ value }}</option>
               </select>
+              <small v-if="suggestedPurposeType" id="account-purpose-suggestion">
+                自動入力の候補：{{ suggestedPurposeType }}
+              </small>
             </label>
             <label class="field field-wide" for="account-purpose-description">
               <span>用途の説明</span>
               <textarea
                 id="account-purpose-description"
+                class="purpose-description-input"
                 v-model="form.purpose_description"
-                rows="3"
+                rows="1"
                 placeholder="例：仕事の連絡と共有カレンダーの管理"
                 maxlength="5000"
               ></textarea>
@@ -350,6 +359,7 @@ export default {
     accounts: { type: Array, required: true },
     initialValues: Object,
     suggestCategory: { type: Function, default: () => '' },
+    suggestPurposeType: { type: Function, default: () => '' },
     options: { type: Object, required: true },
     phoneLines: { type: Array, default: () => [] },
     saving: Boolean,
@@ -377,6 +387,7 @@ export default {
       // 入力欄を再表示するときは true にする。保存済みの状態は form に引き継ぐ。
       showStatusField: false,
       categorySelected: false,
+      purposeTypeSelected: false,
       authenticatorApps,
       emailTwoFactorMethod,
       twoFactorEmailMaxLength,
@@ -415,6 +426,24 @@ export default {
         this.form.category = category;
       },
     },
+    suggestedPurposeType() {
+      if (this.account || this.form.purpose_type || this.purposeTypeSelected) return '';
+      return this.suggestPurposeType(
+        this.form.service_name,
+        this.form.login_url,
+        this.accounts,
+        this.options.purpose_type,
+      );
+    },
+    selectedPurposeType: {
+      get() {
+        return this.suggestedPurposeType || this.form.purpose_type;
+      },
+      set(purposeType) {
+        this.purposeTypeSelected = true;
+        this.form.purpose_type = purposeType;
+      },
+    },
     review() {
       return reviewStatus(this.form, this.today);
     },
@@ -448,7 +477,11 @@ export default {
     submit() {
       if (this.saving) return;
       this.validation = validateAccount(this.form, this.today);
-      const value = { ...this.form, category: this.selectedCategory };
+      const value = {
+        ...this.form,
+        category: this.selectedCategory,
+        purpose_type: this.selectedPurposeType,
+      };
       if (!this.validation && value.two_factor === 'SMS') {
         const line = this.phoneLines.find(
           (item) => item.id === this.twoFactorPhoneLineId,

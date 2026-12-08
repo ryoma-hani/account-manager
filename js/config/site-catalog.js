@@ -23,6 +23,21 @@ export const popularSites = [
   { name: 'Yahoo! JAPAN', url: 'https://login.yahoo.co.jp/', category: '生活', domains: ['yahoo.co.jp'] },
 ];
 
+const recommendedPurposeTypes = {
+  Adobe: ['仕事用'],
+  Amazon: ['ネットショッピング', '個人用'],
+  Apple: ['Apple'],
+  Dropbox: ['ファイル共有'],
+  GitHub: ['開発'],
+  Google: ['Google'],
+  LinkedIn: ['仕事用'],
+  Netflix: ['動画配信', '個人用'],
+  PayPal: ['決済'],
+  Rakuten: ['ネットショッピング', '個人用'],
+  Slack: ['仕事用'],
+  Spotify: ['音楽配信', '個人用'],
+};
+
 function normalizeName(name) {
   return (name ?? '').normalize('NFKC').trim().toLowerCase();
 }
@@ -52,12 +67,49 @@ export function findSiteByUrl(url) {
   );
 }
 
-export function suggestSiteCategory(name, url) {
+function findSiteByName(name) {
   const normalizedName = normalizeName(name);
-  const byName = popularSites.find(
+  return popularSites.find(
     (site) => normalizeName(site.name) === normalizedName,
   );
+}
+
+export function suggestSiteCategory(name, url) {
+  const byName = findSiteByName(name);
   const byDomain = findSiteByUrl(url);
   if (byName && byDomain && byName.category !== byDomain.category) return '';
   return (byName || byDomain)?.category ?? '';
+}
+
+export function suggestSitePurposeType(name, url, accounts, options) {
+  const byName = findSiteByName(name);
+  const byDomain = findSiteByUrl(url);
+  if (byName && byDomain && byName !== byDomain) return '';
+
+  const site = byName || byDomain;
+  const normalizedName = normalizeName(name);
+  const host = hostname(url);
+  const savedTypes = new Set();
+  for (const account of accounts) {
+    if (!account.purpose_type?.trim()) continue;
+    const accountByName = findSiteByName(account.service_name);
+    const accountByDomain = findSiteByUrl(account.login_url);
+    if (accountByName && accountByDomain && accountByName !== accountByDomain) continue;
+    const accountSite = accountByName || accountByDomain;
+    const accountHost = hostname(account.login_url);
+    let isSameService = normalizedName && normalizedName === normalizeName(account.service_name);
+    if (host && accountHost) isSameService = host === accountHost;
+    if (site && accountSite) isSameService = site === accountSite;
+    if (isSameService) savedTypes.add(normalizeName(account.purpose_type));
+  }
+
+  if (savedTypes.size > 1) return '';
+  const candidates = savedTypes.size
+    ? [...savedTypes]
+    : recommendedPurposeTypes[site?.name] ?? [];
+  for (const candidate of candidates) {
+    const option = options.find((value) => normalizeName(value) === normalizeName(candidate));
+    if (option) return option;
+  }
+  return '';
 }

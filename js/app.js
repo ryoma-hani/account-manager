@@ -17,7 +17,7 @@ try {
     ledger,
     { freshOptions, normalizeOptions },
     { demoAccounts },
-    { popularSites, suggestSiteCategory },
+    { popularSites, suggestSiteCategory, suggestSitePurposeType },
     { readExtensionDraft },
   ] = await Promise.all([
     import('./sfc-loader.js?v=12'),
@@ -27,8 +27,8 @@ try {
     import('./utils/ledger.js?v=8'),
     import('./config/options.js?v=5'),
     import('./services/demo.js?v=10'),
-    import('./config/site-catalog.js?v=3'),
-    import('./utils/extension-draft.js'),
+    import('./config/site-catalog.js?v=4'),
+    import('./utils/extension-draft.js?v=2'),
   ]);
   let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();
   const { createApp, defineAsyncComponent } = window.Vue;
@@ -97,6 +97,7 @@ try {
     },
     methods: {
       suggestSiteCategory,
+      suggestSitePurposeType,
       async syncSession(session) {
         if (this.isDemo && !session) return;
         const generation = ++authGeneration;

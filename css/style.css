@@ -1609,6 +1609,9 @@ dialog::backdrop {
 .field textarea {
   min-height: 90px;
 }
+.field textarea.purpose-description-input {
+  min-height: 0;
+}
 .required-label {
   font-size: 9px;
   margin-left: 5px;

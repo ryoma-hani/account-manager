@@ -14,6 +14,7 @@ import {
   choicesFor,
 } from '../js/utils/ledger.js';
 import { normalizeOptions, normalizeStorageLocation, freshOptions } from '../js/config/options.js';
+import { suggestSitePurposeType } from '../js/config/site-catalog.js';
 import { storageLinks } from '../js/config/storage-links.js';
 import { displayTwoFactor, parseTwoFactor, emailTwoFactorMethod, twoFactorEmailMaxLength } from '../js/utils/two-factor.js';
 
@@ -271,4 +272,15 @@ test('拡張機能の下書きは候補サイトを解決し、選択したID以
     login_id: '',
   });
   assert.equal(extensionDraftValues({ sourceOrigin: 'javascript:alert(1)' }), null);
+});
+
+test('新規の用途種別は同じサービスの記録を優先し、複数用途の場合は空欄にする', () => {
+  const amazon = { service_name: 'Amazon', login_url: 'https://www.amazon.co.jp/', purpose_type: '家族用' };
+  const options = ['個人用', '家族用', 'ﾈｯﾄｼｮｯﾋﾟﾝｸﾞ'];
+  assert.equal(suggestSitePurposeType('Amazon', '', [], options), 'ﾈｯﾄｼｮｯﾋﾟﾝｸﾞ');
+  assert.equal(suggestSitePurposeType('', 'https://www.amazon.com/', [amazon], options), '家族用');
+  assert.equal(suggestSitePurposeType('Amazon', '', [amazon], ['個人用']), '');
+  assert.equal(suggestSitePurposeType('Amazon', '', [amazon, { ...amazon, purpose_type: '個人用' }], options), '');
+  assert.equal(suggestSitePurposeType('Netflix', 'https://amazon.co.jp/', [], options), '');
+  assert.equal(suggestSitePurposeType('未知のサービス', 'https://example.org/', [], options), '');
 });
