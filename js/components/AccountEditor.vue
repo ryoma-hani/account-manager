@@ -261,19 +261,19 @@
           </div>
         </fieldset>
         <fieldset :disabled="saving">
-          <legend>補足</legend>
-          <div class="form-grid">
-            <label class="field field-wide" for="account-notes"
-              ><span>メモ</span
-              ><textarea
+          <details class="editor-notes">
+            <summary id="account-notes-label">メモ</summary>
+            <div class="field">
+              <textarea
                 id="account-notes"
                 v-model="form.notes"
+                aria-labelledby="account-notes-label"
                 rows="3"
                 placeholder="利用時の補足や見直すときのメモ。パスワードは書かないでください。"
                 maxlength="5000"
               ></textarea>
-            </label>
-          </div>
+            </div>
+          </details>
         </fieldset>
         <div class="editor-review">
           <span>現在の点検状況</span

@@ -1612,6 +1612,16 @@ dialog::backdrop {
 .field textarea.purpose-description-input {
   min-height: 0;
 }
+.editor-notes summary {
+  padding: 9px 0;
+  color: #5c7463;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.editor-notes[open] summary {
+  margin-bottom: 7px;
+}
 .required-label {
   font-size: 9px;
   margin-left: 5px;
