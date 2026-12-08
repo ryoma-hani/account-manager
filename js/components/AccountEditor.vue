@@ -62,20 +62,6 @@
                 maxlength="500"
                 autocomplete="off"
             /></label>
-            <label class="field" for="registered-email"
-              ><span>登録メールアドレス</span
-              ><input
-                id="registered-email"
-                v-model.trim="form.registered_email"
-                type="email"
-                placeholder="you@example.com"
-                maxlength="320"
-            /></label>
-          </div>
-        </fieldset>
-        <fieldset :disabled="saving">
-          <legend>ソーシャルログイン</legend>
-          <div class="form-grid">
             <label class="field" for="uses-social-login">
               <span>ソーシャルログインの利用</span>
               <select id="uses-social-login" v-model="form.uses_social_login">
@@ -84,7 +70,7 @@
                 <option :value="false">なし</option>
               </select>
             </label>
-            <label v-if="form.uses_social_login" class="field" for="social-login-account">
+            <label v-if="form.uses_social_login" class="field field-wide" for="social-login-account">
               <span>ログインに使うアカウント</span>
               <select id="social-login-account" v-model="form.social_login_account_id" required>
                 <option :value="null" disabled>登録済みのアカウントを選択</option>

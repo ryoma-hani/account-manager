@@ -1,5 +1,5 @@
 import { supabase } from './supabase.js';
-import { accountPayload } from '../utils/ledger.js?v=8';
+import { accountPayload } from '../utils/ledger.js?v=9';
 import { normalizeOptions, normalizeStorageLocation } from '../config/options.js?v=5';
 
 const fields =

@@ -20,15 +20,15 @@ try {
     { popularSites, suggestSiteCategory, suggestSitePurposeType },
     { readExtensionDraft },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=12'),
+    import('./sfc-loader.js?v=13'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=9'),
+    import('./services/accounts.js?v=10'),
     import('./services/supabase.js'),
-    import('./utils/ledger.js?v=8'),
+    import('./utils/ledger.js?v=9'),
     import('./config/options.js?v=5'),
-    import('./services/demo.js?v=10'),
+    import('./services/demo.js?v=11'),
     import('./config/site-catalog.js?v=4'),
-    import('./utils/extension-draft.js?v=2'),
+    import('./utils/extension-draft.js?v=3'),
   ]);
   let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();
   const { createApp, defineAsyncComponent } = window.Vue;

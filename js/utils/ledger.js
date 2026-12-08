@@ -139,11 +139,6 @@ export function validateAccount(account, today = todayString()) {
   }
   if (account.login_url && !safeUrl(account.login_url))
     return 'ログインURLは、IDやパスワードを含まない http:// または https:// のURLを入力してください。';
-  if (
-    account.registered_email &&
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.registered_email)
-  )
-    return '登録メールアドレスを確認してください。';
   if (account.last_reviewed_on && dateDay(account.last_reviewed_on) === null)
     return 'パス更新日を確認してください。';
   if (account.last_reviewed_on && account.last_reviewed_on > today)
