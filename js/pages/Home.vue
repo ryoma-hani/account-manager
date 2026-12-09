@@ -311,9 +311,10 @@
                       ソーシャルログイン：{{ account.uses_social_login ? socialLabels.get(account.social_login_account_id) : 'なし' }}
                     </span>
                   </td>
-                  <td class="url-cell" data-label="ログインURL・アプリ">
+                  <td class="url-cell" data-label="URL・アプリ">
                     <a
                       v-if="safeUrl(account.login_url)"
+                      class="login-url-link"
                       :href="safeUrl(account.login_url)"
                       target="_blank"
                       rel="noopener noreferrer"

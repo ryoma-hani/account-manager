@@ -2267,9 +2267,16 @@ dialog::backdrop {
     display: block;
   }
   .mobile-card-layout .accounts-table tr {
+    --card-id-width: clamp(67%, 215px, 80%);
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 16px;
+    grid-template-columns: 50% calc(var(--card-id-width) - 50%) minmax(0, 1fr);
+    grid-template-areas:
+      "service service service"
+      "login-id login-id login-url"
+      "storage factor factor"
+      "category purpose purpose"
+      "actions actions actions";
+    row-gap: 12px;
     border-top: 1px solid var(--line);
     padding: 20px 16px 16px;
   }
@@ -2280,13 +2287,34 @@ dialog::backdrop {
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .mobile-card-layout .service-cell,
-  .mobile-card-layout .actions-cell {
-    grid-column: 1 / -1;
-  }
   .mobile-card-layout .service-cell {
+    grid-area: service;
     position: static;
     background: transparent;
+  }
+  .mobile-card-layout .accounts-table .id-cell {
+    grid-area: login-id;
+    padding-inline-end: 6px;
+  }
+  .mobile-card-layout .accounts-table .url-cell {
+    grid-area: login-url;
+    padding-inline-start: 6px;
+  }
+  .mobile-card-layout .accounts-table .storage-cell { grid-area: storage; }
+  .mobile-card-layout .accounts-table .factor-cell { grid-area: factor; }
+  .mobile-card-layout .accounts-table .category-cell { grid-area: category; }
+  .mobile-card-layout .accounts-table .purpose-cell { grid-area: purpose; }
+  .mobile-card-layout .accounts-table .actions-cell { grid-area: actions; }
+  .mobile-card-layout .accounts-table :is(.storage-cell, .category-cell) {
+    padding-inline-end: 8px;
+  }
+  .mobile-card-layout .accounts-table :is(.factor-cell, .purpose-cell) {
+    padding-inline-start: 8px;
+  }
+  .mobile-card-layout .login-url-link {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .mobile-card-layout .service-avatar {
     width: 35px;
@@ -2527,6 +2555,11 @@ dialog::backdrop {
   }
   .review-guide .summary-icon {
     display: none;
+  }
+}
+@media (max-width: 360px) {
+  .mobile-card-layout .accounts-table tr {
+    padding-inline: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
