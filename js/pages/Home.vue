@@ -97,30 +97,41 @@
             <app-icon name="close" :size="16" /></button
           ><span v-else class="search-key" aria-hidden="true">検索</span>
         </div>
-        <select
-          v-model="filters.storage"
-          class="storage-filter"
-          aria-label="保管場所で絞り込み"
-        >
-          <option :value="null">すべての保管場所</option>
-          <option v-for="location in options.storage_location" :key="location" :value="location">
-            {{ location }}
-          </option>
-          <option value="">保管場所未設定</option>
-        </select>
-        <select v-model="filters.access" class="access-filter" aria-label="利用方法で絞り込み">
-          <option value="">すべての利用方法</option>
-          <option value="web">Web（URLあり）</option>
-          <option value="app">スマホアプリ対応</option>
-          <option value="app-only">アプリのみ（URLなし）</option>
-        </select>
-        <select v-model="filters.purpose" class="purpose-filter" aria-label="用途種別で絞り込み">
-          <option :value="null">すべての用途種別</option>
-          <option v-for="purpose in options.purpose_type" :key="purpose" :value="purpose">
-            {{ purpose }}
-          </option>
-          <option value="">用途種別未設定</option>
-        </select>
+        <div class="toolbar-filter">
+          <select v-model="filters.storage" aria-label="保管場所で絞り込み">
+            <option :value="null">すべての保管場所</option>
+            <option v-for="location in options.storage_location" :key="location" :value="location">
+              {{ location }}
+            </option>
+            <option value="">保管場所未設定</option>
+          </select>
+          <span class="toolbar-filter-value" aria-hidden="true">{{
+            filters.storage === null ? '保管場所' : storageSummaryLabel
+          }}</span>
+        </div>
+        <div class="toolbar-filter">
+          <select v-model="filters.access" aria-label="利用方法で絞り込み">
+            <option value="">すべての利用方法</option>
+            <option v-for="(label, value) in accessFilterLabels" :key="value" :value="value">
+              {{ label }}
+            </option>
+          </select>
+          <span class="toolbar-filter-value" aria-hidden="true">{{
+            accessFilterLabels[filters.access] ?? '利用方法'
+          }}</span>
+        </div>
+        <div class="toolbar-filter">
+          <select v-model="filters.purpose" aria-label="用途種別で絞り込み">
+            <option :value="null">すべての用途種別</option>
+            <option v-for="purpose in options.purpose_type" :key="purpose" :value="purpose">
+              {{ purpose }}
+            </option>
+            <option value="">用途種別未設定</option>
+          </select>
+          <span class="toolbar-filter-value" aria-hidden="true">{{
+            filters.purpose === null ? '用途種別' : filters.purpose || '用途種別未設定'
+          }}</span>
+        </div>
       </div>
       <div class="category-row">
         <div class="category-tabs" aria-label="カテゴリで絞り込み">
@@ -458,6 +469,11 @@ import {
 } from '../utils/ledger.js';
 
 const mobileLayoutKey = 'account-manager.mobile-layout';
+const accessFilterLabels = Object.freeze({
+  web: 'Web（URLあり）',
+  app: 'スマホアプリ対応',
+  'app-only': 'アプリのみ（URLなし）',
+});
 
 function defaultFilters() {
   return { search: '', category: '', storage: null, access: '', purpose: null, review: '' };
@@ -475,6 +491,7 @@ export default {
   emits: ['create', 'edit', 'delete', 'review', 'retry', 'copy'],
   data: () => ({
     filters: defaultFilters(),
+    accessFilterLabels,
     sort: 'updated',
     mobileLayout: 'table',
     today: todayString(),

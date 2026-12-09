@@ -594,9 +594,13 @@ button.summary-card:hover {
   border-radius: 4px;
   padding: 1px 5px;
 }
-.storage-filter,
-.access-filter,
-.purpose-filter {
+.toolbar-filter {
+  display: contents;
+}
+.toolbar-filter-value {
+  display: none;
+}
+.toolbar-filter > select {
   font-size: 10px;
   width: min(100%, 174px);
   min-width: 0;
@@ -2149,19 +2153,59 @@ dialog::backdrop {
     font-size: 9px;
   }
   .toolbar {
-    padding: 0 16px 17px;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    padding: 0 16px 13px;
+    gap: 7px;
   }
   .search-field {
-    min-width: 100%;
+    grid-column: 1 / -1;
+    min-width: 0;
   }
   .search-field input {
     font-size: 11px;
   }
-  .storage-filter,
-  .access-filter,
-  .purpose-filter {
+  .toolbar-filter {
+    position: relative;
+    display: grid;
+  }
+  .toolbar-filter > select {
+    position: absolute;
+    inset: 0;
     width: 100%;
+    height: 100%;
+    opacity: 0;
+    font-size: 16px;
+  }
+  .toolbar-filter-value {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    padding: 5px 20px 5px 8px;
+    border: 1px solid #e7ece8;
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 11px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+  .toolbar-filter-value::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: 8px;
+    inset-block-start: 50%;
+    width: 5px;
+    height: 5px;
+    border: solid #7b8682;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-75%) rotate(45deg);
+  }
+  .toolbar-filter:focus-within .toolbar-filter-value {
+    border-color: #6caa9d;
+    box-shadow: 0 0 0 3px #12685c12;
   }
   .purpose-details summary {
     min-height: 44px;
