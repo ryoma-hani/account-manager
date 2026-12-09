@@ -2267,16 +2267,16 @@ dialog::backdrop {
     display: block;
   }
   .mobile-card-layout .accounts-table tr {
-    --card-id-width: clamp(67%, 215px, 80%);
+    container-type: inline-size;
     display: grid;
-    grid-template-columns: 50% calc(var(--card-id-width) - 50%) minmax(0, 1fr);
+    grid-template-columns: minmax(calc(50% - 8px), max-content) minmax(0, 1fr);
     grid-template-areas:
-      "service service service"
-      "login-id login-id login-url"
-      "storage factor factor"
-      "category purpose purpose"
-      "actions actions actions";
-    row-gap: 12px;
+      "service service"
+      "login-id login-url"
+      "security security"
+      "usage usage"
+      "actions actions";
+    gap: 12px 16px;
     border-top: 1px solid var(--line);
     padding: 20px 16px 16px;
   }
@@ -2292,24 +2292,32 @@ dialog::backdrop {
     position: static;
     background: transparent;
   }
-  .mobile-card-layout .accounts-table .id-cell {
+  .mobile-card-layout .id-cell {
     grid-area: login-id;
-    padding-inline-end: 6px;
+    max-inline-size: clamp(67cqw, 215px, 83cqw);
   }
-  .mobile-card-layout .accounts-table .url-cell {
+  .mobile-card-layout .id-cell .cell-secondary {
+    contain: inline-size;
+  }
+  .mobile-card-layout .url-cell {
     grid-area: login-url;
-    padding-inline-start: 6px;
   }
-  .mobile-card-layout .accounts-table .storage-cell { grid-area: storage; }
-  .mobile-card-layout .accounts-table .factor-cell { grid-area: factor; }
-  .mobile-card-layout .accounts-table .category-cell { grid-area: category; }
-  .mobile-card-layout .accounts-table .purpose-cell { grid-area: purpose; }
-  .mobile-card-layout .accounts-table .actions-cell { grid-area: actions; }
-  .mobile-card-layout .accounts-table :is(.storage-cell, .category-cell) {
-    padding-inline-end: 8px;
+  .mobile-card-layout :is(.storage-cell, .factor-cell) {
+    grid-area: security;
   }
-  .mobile-card-layout .accounts-table :is(.factor-cell, .purpose-cell) {
-    padding-inline-start: 8px;
+  .mobile-card-layout :is(.category-cell, .purpose-cell) {
+    grid-area: usage;
+  }
+  /* 下2行はIDの長さにかかわらず左右同じ幅にする。 */
+  .mobile-card-layout :is(.storage-cell, .factor-cell, .category-cell, .purpose-cell) {
+    inline-size: calc(50% - 8px);
+    contain: inline-size;
+  }
+  .mobile-card-layout :is(.factor-cell, .purpose-cell) {
+    justify-self: end;
+  }
+  .mobile-card-layout .actions-cell {
+    grid-area: actions;
   }
   .mobile-card-layout .login-url-link {
     overflow: hidden;
@@ -2555,11 +2563,6 @@ dialog::backdrop {
   }
   .review-guide .summary-icon {
     display: none;
-  }
-}
-@media (max-width: 360px) {
-  .mobile-card-layout .accounts-table tr {
-    padding-inline: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
