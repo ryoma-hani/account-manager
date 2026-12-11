@@ -1,4 +1,4 @@
-import { blankAccount, todayString } from '../utils/ledger.js?v=9';
+import { blankAccount, todayString } from '../utils/ledger.js?v=10';
 
 function daysAgo(days) {
   const date = new Date();
@@ -112,6 +112,7 @@ export function demoAccounts() {
       '休眠',
       null,
       'SNS / 個人用',
+      { is_app_only: true },
     ],
   ];
   return examples.map(

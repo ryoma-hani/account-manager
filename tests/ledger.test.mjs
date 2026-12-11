@@ -136,16 +136,29 @@ test('保存対象をホワイトリスト化し、空の点検日はnullにす�
   assert.equal(accountPayload({ ...account, has_mobile_app: true }).has_mobile_app, true);
 });
 
-test('Webとアプリの併用は両方に含め、アプリのみはURLなしに限定する', () => {
+test('Webとアプリの併用は両方の利用方法に含める', () => {
   const web = { ...account, login_url: 'https://example.com/login' };
   const app = { ...account, has_mobile_app: true };
   const both = { ...web, has_mobile_app: true };
   const rows = [web, app, both];
   assert.deepEqual(rows.filter((row) => matchesAccessMethod(row, 'web')), [web, both]);
   assert.deepEqual(rows.filter((row) => matchesAccessMethod(row, 'app')), [app, both]);
-  assert.deepEqual(rows.filter((row) => matchesAccessMethod(row, 'app-only')), [app]);
   assert.equal(matchesAccessMethod(account, 'app'), false);
   assert.equal(matchesAccessMethod({ ...app, login_url: 'javascript:alert(1)' }, 'web'), false);
+});
+
+test('アプリのみは明示的に保存し、同じ登録のWeb移行にURLとアプリ対応を要求する', () => {
+  const legacy = { ...account, has_mobile_app: true, login_url: '' };
+  assert.equal(accountPayload(legacy).is_app_only, false);
+  const app = { ...legacy, is_app_only: true };
+  assert.equal(accountPayload(app).is_app_only, true);
+  assert.equal(validateAccount(app), '');
+  assert.ok(validateAccount({ ...app, has_mobile_app: false }));
+  assert.ok(validateAccount({ ...app, login_url: 'https://example.com' }));
+  assert.ok(validateAccount(legacy, undefined, app));
+  const moved = { ...legacy, is_app_only: false, login_url: 'https://example.com', storage_location: 'Bitwarden' };
+  assert.equal(validateAccount(moved, undefined, app), '');
+  assert.ok(validateAccount({ ...moved, has_mobile_app: false }, undefined, app));
 });
 
 test('パスキーの保管先はSMSやパスワード保管場所から独立し、既存行は空欄になる', () => {

@@ -10,7 +10,7 @@
     />
     <title>アカウント台帳</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./css/style.css?v=24" />
+    <link rel="stylesheet" href="./css/style.css?v=25" />
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/vue@3.5.44/dist/vue.global.prod.js"
@@ -23,7 +23,7 @@
       defer
       src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"
     ></script>
-    <script type="module" src="./js/app.js?v=16"></script>
+    <script type="module" src="./js/app.js?v=17"></script>
   </head>
   <body>
     <div id="boot-status" class="boot-status" role="status">
@@ -79,7 +79,15 @@
               @click="view = 'home'"
             >
               <app-icon name="grid"></app-icon><span>アカウント一覧</span
-              ><span class="nav-count">{{ accounts.length }}</span>
+              ><span class="nav-count">{{ loading || loadError ? '—' : mainAccounts.length }}</span>
+            </button>
+            <button
+              :class="{ active: view === 'apps' }"
+              :aria-current="view === 'apps' ? 'page' : null"
+              @click="view = 'apps'"
+            >
+              <app-icon name="smartphone"></app-icon><span>アプリのみ</span>
+              <span class="nav-count">{{ loading || loadError ? '—' : appAccounts.length }}</span>
             </button>
             <button
               :class="{ active: view === 'phones' }"
@@ -150,8 +158,11 @@
             </button>
           </div>
           <home-page
-            v-show="view === 'home'"
-            :accounts="accounts"
+            v-show="view === 'home' || view === 'apps'"
+            :key="view === 'apps' ? 'apps' : 'home'"
+            :app-only-list="view === 'apps'"
+            :accounts="view === 'apps' ? appAccounts : mainAccounts"
+            :all-accounts="accounts"
             :options="options"
             :loading="loading"
             :load-error="loadError"

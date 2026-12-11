@@ -1,4 +1,4 @@
-import * as ledger from './utils/ledger.js?v=9';
+import * as ledger from './utils/ledger.js?v=10';
 import * as optionsConfig from './config/options.js?v=5';
 import * as twoFactor from './utils/two-factor.js';
 import * as storageLinksConfig from './config/storage-links.js?v=2';

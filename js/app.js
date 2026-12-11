@@ -20,13 +20,13 @@ try {
     { popularSites, suggestSiteCategory, suggestSitePurposeType },
     { readExtensionDraft },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=13'),
+    import('./sfc-loader.js?v=14'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=10'),
+    import('./services/accounts.js?v=11'),
     import('./services/supabase.js'),
-    import('./utils/ledger.js?v=9'),
+    import('./utils/ledger.js?v=10'),
     import('./config/options.js?v=5'),
-    import('./services/demo.js?v=11'),
+    import('./services/demo.js?v=12'),
     import('./config/site-catalog.js?v=4'),
     import('./utils/extension-draft.js?v=3'),
   ]);
@@ -81,6 +81,12 @@ try {
       deleteTarget: null,
     }),
     computed: {
+      appAccounts() {
+        return this.accounts.filter(account => account.is_app_only);
+      },
+      mainAccounts() {
+        return this.accounts.filter(account => !account.is_app_only);
+      },
       userInitial() {
         return (this.session?.user.email?.[0] ?? 'M').toUpperCase();
       },
@@ -241,6 +247,10 @@ try {
       },
       openEditor(account = null) {
         if (this.loading || this.loadError || this.saving) return;
+        if (!account && this.view === 'apps') {
+          this.openNewAccount({ is_app_only: true, has_mobile_app: true });
+          return;
+        }
         if (!account) {
           this.sitePickerOpen = true;
           return;
@@ -288,7 +298,8 @@ try {
       },
       async saveAccount(values) {
         if (this.saving) return;
-        const validation = ledger.validateAccount(values);
+        const previous = this.editingAccount;
+        const validation = ledger.validateAccount(values, undefined, previous);
         if (validation) {
           this.formError = validation;
           return;
@@ -306,7 +317,7 @@ try {
                 created_at: values.created_at ?? new Date().toISOString(),
                 updated_at: new Date().toISOString(),
               }
-            : await repository.upsertAccount(values, this.session.user.id);
+            : await repository.upsertAccount(values, this.session.user.id, previous);
           if (generation !== dataGeneration) return;
           this.accounts = [
             account,
@@ -315,6 +326,11 @@ try {
           this.editorOpen = false;
           this.editorInitialValues = null;
           this.editingAccount = null;
+          if (previous && !!previous.is_app_only !== account.is_app_only) {
+            this.view = account.is_app_only ? 'apps' : 'home';
+            this.notify(account.is_app_only ? '「アプリのみ」に移動しました。' : '「Web＋アプリ」としてアカウント一覧に移動しました。');
+            return;
+          }
           this.notify(
             values.id
               ? '登録情報を更新しました。'
@@ -324,7 +340,9 @@ try {
           if (generation === dataGeneration)
             this.formError = error.code === '23503'
               ? '選択したアカウントが見つかりません。再読み込みして選び直してください。'
-              : errorMessage(error);
+              : error.code === 'PGRST116'
+                ? '別の画面で登録が移動または削除されました。台帳を再読み込みしてください。'
+                : errorMessage(error);
         } finally {
           this.saving = false;
         }

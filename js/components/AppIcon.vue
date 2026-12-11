@@ -23,6 +23,7 @@ const icons = {
     'M13 8h3',
   ],
   grid: ['M3 3h7v7H3Z', 'M14 3h7v7h-7Z', 'M3 14h7v7H3Z', 'M14 14h7v7h-7Z'],
+  smartphone: ['M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z', 'M10 18h4'],
   settings: ['M4 7h16', 'M4 17h16', 'M8 4v6', 'M16 14v6'],
   shield: [
     'M12 3 3.5 6v6c0 5 8.5 9 8.5 9s8.5-4 8.5-9V6Z',

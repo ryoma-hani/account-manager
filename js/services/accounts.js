@@ -1,9 +1,9 @@
 import { supabase } from './supabase.js';
-import { accountPayload } from '../utils/ledger.js?v=9';
+import { accountPayload } from '../utils/ledger.js?v=10';
 import { normalizeOptions, normalizeStorageLocation } from '../config/options.js?v=5';
 
 const fields =
-  'id,user_id,service_name,login_url,has_mobile_app,login_id,registered_email,uses_social_login,social_login_account_id,storage_location,storage_item,passkey_location,two_factor,category,purpose_type,purpose_description,status,last_reviewed_on,notes,created_at,updated_at';
+  'id,user_id,service_name,login_url,has_mobile_app,is_app_only,login_id,registered_email,uses_social_login,social_login_account_id,storage_location,storage_item,passkey_location,two_factor,category,purpose_type,purpose_description,status,last_reviewed_on,notes,created_at,updated_at';
 
 function normalizeAccount(account) {
   return { ...account, storage_location: normalizeStorageLocation(account.storage_location) };
@@ -26,7 +26,7 @@ export async function listAccounts(userId) {
   }
 }
 
-export async function upsertAccount(account, userId) {
+export async function upsertAccount(account, userId, previous = account) {
   const payload = normalizeAccount(accountPayload(account));
   const query = account.id
     ? supabase
@@ -34,6 +34,7 @@ export async function upsertAccount(account, userId) {
         .update(payload)
         .eq('id', account.id)
         .eq('user_id', userId)
+        .eq('is_app_only', previous.is_app_only === true)
     : supabase.from('accounts').insert({ ...payload, user_id: userId });
   const { data, error } = await query.select(fields).single();
   if (error) throw error;

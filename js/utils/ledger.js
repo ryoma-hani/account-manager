@@ -58,7 +58,6 @@ export function matchesAccessMethod(account, method) {
   const hasApp = account.has_mobile_app === true;
   if (method === 'app') return hasApp;
   if (method === 'web') return !!safeUrl(account.login_url);
-  if (method === 'app-only') return hasApp && !safeUrl(account.login_url);
   return true;
 }
 
@@ -79,6 +78,7 @@ export function blankAccount() {
     service_name: '',
     login_url: '',
     has_mobile_app: false,
+    is_app_only: false,
     login_id: '',
     registered_email: '',
     uses_social_login: null,
@@ -97,10 +97,11 @@ export function blankAccount() {
 }
 
 export function accountPayload(account) {
+  const defaults = blankAccount();
   const payload = Object.fromEntries(
-    Object.keys(blankAccount()).map((key) => [
+    Object.keys(defaults).map((key) => [
       key,
-      key === 'has_mobile_app' ? account[key] === true : String(account[key] ?? '').trim(),
+      typeof defaults[key] === 'boolean' ? account[key] === true : String(account[key] ?? '').trim(),
     ]),
   );
   payload.uses_social_login = typeof account.uses_social_login === 'boolean' ? account.uses_social_login : null;
@@ -129,7 +130,7 @@ export function isSocialLoginAccount(account) {
     socialProviderHosts.some((domain) => host === domain || host.endsWith('.' + domain));
 }
 
-export function validateAccount(account, today = todayString()) {
+export function validateAccount(account, today = todayString(), previous = null) {
   if (!account.service_name.trim()) return 'サービス名を入力してください。';
   if (account.service_name.trim().length > 200)
     return 'サービス名は200文字以内で入力してください。';
@@ -137,6 +138,10 @@ export function validateAccount(account, today = todayString()) {
     if (!account.social_login_account_id) return 'ログインに使うアカウントを選んでください。';
     if (account.social_login_account_id === account.id) return 'ログインに使う別のアカウントを選んでください。';
   }
+  if (account.is_app_only && (!account.has_mobile_app || account.login_url))
+    return 'アプリのみの登録にはスマホアプリを指定し、ログインURLは空欄にしてください。';
+  if (previous?.is_app_only && !account.is_app_only && (!account.has_mobile_app || !safeUrl(account.login_url)))
+    return 'アカウント一覧へ移すには、同じアカウントで使うWebログインURLを入力してください。';
   if (account.login_url && !safeUrl(account.login_url))
     return 'ログインURLは、IDやパスワードを含まない http:// または https:// のURLを入力してください。';
   if (account.last_reviewed_on && dateDay(account.last_reviewed_on) === null)
@@ -173,6 +178,7 @@ export function filterAccounts(accounts, filters, today = todayString()) {
     delete searchableAccount.social_login_account_id;
     delete searchableAccount.storage_item;
     delete searchableAccount.has_mobile_app;
+    delete searchableAccount.is_app_only;
     const text = Object.values(searchableAccount)
       .join(' ')
       .normalize('NFKC')

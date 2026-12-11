@@ -7,6 +7,9 @@ create table if not exists public.accounts (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   service_name text not null check (char_length(btrim(service_name)) between 1 and 200),
   login_url text not null default '' check (char_length(login_url) <= 2048 and (login_url = '' or login_url ~* '^https?://')),
+  has_mobile_app boolean not null default false,
+  is_app_only boolean not null default false constraint accounts_app_only_access
+    check (not is_app_only or (has_mobile_app is true and login_url = '')),
   login_id text not null default '' check (char_length(login_id) <= 500),
   registered_email text not null default '' check (char_length(registered_email) <= 320),
   storage_location text not null default '' check (char_length(storage_location) <= 100),

@@ -10,7 +10,7 @@
       <div>
         <span class="eyebrow">アカウント情報</span>
         <h2 id="editor-title">
-          {{ account ? '登録情報を編集' : 'アカウントを追加' }}
+          {{ addingWeb ? 'Web利用を追加' : account ? '登録情報を編集' : form.is_app_only ? 'アプリを追加' : 'アカウントを追加' }}
         </h2>
       </div>
       <button
@@ -40,19 +40,31 @@
                 required
                 autofocus
             /></label>
-            <label class="field field-wide" for="login-url"
-              ><span>ログインURL</span
+            <div v-if="form.is_app_only" class="field field-wide">
+              <span>保存先　アプリのみ</span>
+              <button v-if="account?.is_app_only" class="button button-secondary" type="button"
+                @click="form.is_app_only = false">Web利用を追加</button>
+              <button v-else-if="account" class="text-button" type="button"
+                @click="form.is_app_only = false; form.has_mobile_app = account.has_mobile_app">アカウント一覧に戻す</button>
+            </div>
+            <label v-else class="field field-wide" for="login-url"
+              ><span>{{ addingWeb ? '同じアカウントで使うWebログインURL（必須）' : 'ログインURL' }}</span
               ><input
                 id="login-url"
                 v-model.trim="form.login_url"
                 type="url"
+                :required="addingWeb"
                 placeholder="https://example.com/login"
                 maxlength="2048"
             /></label>
-            <label class="field-wide mobile-app-checkbox">
+            <p v-if="addingWeb" class="field-wide field-note">必要に応じて保管場所などを変更し、保存すると「Web＋アプリ」としてアカウント一覧へ移動します。</p>
+            <label v-if="!form.is_app_only && !addingWeb" class="field-wide mobile-app-checkbox">
               <input v-model="form.has_mobile_app" type="checkbox" />
               <span>スマホアプリで利用できる</span>
             </label>
+            <button v-if="account && !account.is_app_only && !form.is_app_only && !form.login_url"
+              type="button" class="button button-secondary field-wide"
+              @click="form.is_app_only = true; form.has_mobile_app = true">「アプリのみ」で管理する</button>
             <label class="field" for="account-login-id"
               ><span>ログインID</span
               ><input
@@ -130,9 +142,9 @@
               <select
                 id="two-factor-phone"
                 v-model="twoFactorPhoneLineId"
-                required
+                :required="!savedSmsLabel"
               >
-                <option value="">番号を選択</option>
+                <option value="">{{ savedSmsLabel || '番号を選択' }}</option>
                 <option
                   v-for="line in phoneLines"
                   :key="line.id"
@@ -155,7 +167,7 @@
                 autocapitalize="none"
                 :maxlength="twoFactorEmailMaxLength"
                 placeholder="you@example.com"
-                required
+                :required="account?.two_factor !== emailTwoFactorMethod"
               />
             </label>
             <template v-if="form.two_factor === '認証アプリ'">
@@ -302,9 +314,13 @@
           {{
             saving
               ? '保存しています…'
+              : addingWeb
+                ? '保存してアカウント一覧へ移動'
+              : account && form.is_app_only && !account.is_app_only
+                ? '保存して「アプリのみ」へ移動'
               : account
                 ? '変更を保存'
-                : 'アカウントを追加'
+                : form.is_app_only ? 'アプリを追加' : 'アカウントを追加'
           }}
         </button>
       </footer>
@@ -379,6 +395,9 @@ export default {
       twoFactorEmailMaxLength,
       twoFactorEmail: parsed.email ?? '',
       twoFactorPhoneLineId: matchingLine?.id ?? '',
+      savedSmsLabel: this.account && parsed.method === 'SMS' && !matchingLine
+        ? (parsed.phoneNumber ? [parsed.carrier, parsed.phoneNumber].join(' · ') : '番号未登録（現在の設定）')
+        : '',
       authenticatorChoice: knownApp ? parsed.appName : parsed.appName ? 'other' : '',
       customAuthenticator: knownApp ? '' : parsed.appName ?? '',
       validation: '',
@@ -386,6 +405,9 @@ export default {
     };
   },
   computed: {
+    addingWeb() {
+      return this.account?.is_app_only && !this.form.is_app_only;
+    },
     socialAccounts() {
       return this.accounts
         .filter((item) => item.id !== this.account?.id && isSocialLoginAccount(item))
@@ -462,7 +484,7 @@ export default {
     },
     submit() {
       if (this.saving) return;
-      this.validation = validateAccount(this.form, this.today);
+      this.validation = validateAccount(this.form, this.today, this.account);
       const value = {
         ...this.form,
         category: this.selectedCategory,
@@ -472,10 +494,12 @@ export default {
         const line = this.phoneLines.find(
           (item) => item.id === this.twoFactorPhoneLineId,
         );
-        if (!line) this.validation = 'SMSを受け取る電話番号を選択してください。';
+        if (!line && this.savedSmsLabel) value.two_factor = this.account.two_factor;
+        else if (!line) this.validation = 'SMSを受け取る電話番号を選択してください。';
         else value.two_factor = `SMS::${line.carrier}::${line.phone_number}`;
       }
-      if (!this.validation && value.two_factor === emailTwoFactorMethod) {
+      if (!this.validation && value.two_factor === emailTwoFactorMethod &&
+          (this.twoFactorEmail || this.account?.two_factor !== emailTwoFactorMethod)) {
         const email = this.twoFactorEmail.trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
           this.validation = '認証メールの受け取り先を確認してください。';
@@ -483,7 +507,8 @@ export default {
           this.validation = `認証メールの受け取り先は${twoFactorEmailMaxLength}文字以内で入力してください。`;
         else value.two_factor = `${emailTwoFactorMethod}::${email}`;
       }
-      if (!this.validation && value.two_factor === '認証アプリ') {
+      if (!this.validation && value.two_factor === '認証アプリ' &&
+          (this.authenticatorChoice || this.account?.two_factor !== '認証アプリ')) {
         const appName =
           this.authenticatorChoice === 'other'
             ? this.customAuthenticator.trim()

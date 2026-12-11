@@ -2071,7 +2071,8 @@ dialog::backdrop {
   .main-nav {
     flex-direction: row;
     margin-top: 17px;
-    gap: 20px;
+    flex-wrap: wrap;
+    gap: 4px 10px;
   }
   .main-nav button {
     border-radius: 0;
@@ -2162,6 +2163,9 @@ dialog::backdrop {
   .search-field {
     grid-column: 1 / -1;
     min-width: 0;
+  }
+  .app-list-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .search-field input {
     font-size: 11px;

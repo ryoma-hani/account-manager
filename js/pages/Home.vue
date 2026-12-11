@@ -3,9 +3,9 @@
     <header class="page-heading">
       <div>
         <div class="eyebrow">マイワークスペース</div>
-        <h1 id="home-title">アカウント一覧<span class="heading-dot"></span></h1>
+        <h1 id="home-title">{{ appOnlyList ? 'アプリのみ' : 'アカウント一覧' }}<span class="heading-dot"></span></h1>
         <p class="page-description">
-          登録情報とパスワードの保管場所を、ひとつに。
+          {{ appOnlyList ? 'スマホのアプリだけで使うアカウントを管理します。' : '登録情報とパスワードの保管場所を、ひとつに。' }}
         </p>
       </div>
       <button
@@ -13,7 +13,7 @@
         :disabled="loading || !!loadError || saving"
         @click="$emit('create')"
       >
-        <app-icon name="plus" :size="18" />アカウントを追加
+        <app-icon name="plus" :size="18" />{{ appOnlyList ? 'アプリを追加' : 'アカウントを追加' }}
       </button>
     </header>
 
@@ -74,7 +74,7 @@
     >
       <div class="panel-heading">
         <h2>
-          あなたのアカウント<span class="count-pill">{{
+          {{ appOnlyList ? 'あなたのアプリ' : 'あなたのアカウント' }}<span class="count-pill">{{
             unavailable ? '—' : accounts.length
           }}</span>
         </h2>
@@ -82,7 +82,7 @@
           ><app-icon name="clock" :size="14" />{{ displayDate(today) }}</span
         >
       </div>
-      <div class="toolbar">
+      <div class="toolbar" :class="{ 'app-list-toolbar': appOnlyList }">
         <div class="search-field">
           <app-icon name="search" :size="18" /><input
             v-model="filters.search"
@@ -109,7 +109,7 @@
             filters.storage === null ? '保管場所' : storageSummaryLabel
           }}</span>
         </div>
-        <div class="toolbar-filter">
+        <div v-if="!appOnlyList" class="toolbar-filter">
           <select v-model="filters.access" aria-label="利用方法で絞り込み">
             <option value="">すべての利用方法</option>
             <option v-for="(label, value) in accessFilterLabels" :key="value" :value="value">
@@ -190,7 +190,7 @@
             よく使うサービスのIDや、パスワードの保管場所を<br />まとめておくと、探すのがぐっと楽になります。
           </p>
           <button class="button button-primary" @click="$emit('create')">
-            <app-icon name="plus" :size="18" />アカウントを追加
+            <app-icon name="plus" :size="18" />{{ appOnlyList ? 'アプリを追加' : 'アカウントを追加' }}
           </button>
         </div>
         <div v-else-if="!visibleAccounts.length" class="empty-state">
@@ -334,7 +334,7 @@
                     >{{ safeUrl(account.login_url) }}</a>
                     <span v-else-if="!account.has_mobile_app" class="missing-value">未設定</span>
                     <span v-if="account.has_mobile_app" class="mobile-app-label">
-                      {{ safeUrl(account.login_url) ? 'スマホアプリ対応' : 'アプリのみ' }}
+                      {{ account.is_app_only ? 'アプリのみ' : safeUrl(account.login_url) ? 'Web＋アプリ' : 'スマホアプリ対応' }}
                     </span>
                     <a
                       v-if="mobileAppLinks.get(account.id)"
@@ -472,7 +472,6 @@ const mobileLayoutKey = 'account-manager.mobile-layout';
 const accessFilterLabels = Object.freeze({
   web: 'Web（URLあり）',
   app: 'スマホアプリ対応',
-  'app-only': 'アプリのみ（URLなし）',
 });
 
 function defaultFilters() {
@@ -482,6 +481,8 @@ function defaultFilters() {
 export default {
   components: { AppIcon },
   props: {
+    appOnlyList: Boolean,
+    allAccounts: { type: Array, required: true },
     accounts: { type: Array, required: true },
     options: { type: Object, required: true },
     loading: Boolean,
@@ -526,7 +527,7 @@ export default {
       );
     },
     socialLabels() {
-      return new Map(this.accounts.map((item) => [item.id, item.service_name]));
+      return new Map(this.allAccounts.map((item) => [item.id, item.service_name]));
     },
     mobileAppLinks() {
       return new Map(this.accounts.map((account) => [
