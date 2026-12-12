@@ -19,7 +19,7 @@ try {
     { demoAccounts },
     { popularSites, popularApps, suggestSiteCategory, suggestSitePurposeType },
     { readExtensionDraft },
-    { readAppStoreDraft },
+    { readAppStoreDraft, lookupAppStoreName },
   ] = await Promise.all([
     import('./sfc-loader.js?v=14'),
     import('./services/auth.js?v=2'),
@@ -30,10 +30,11 @@ try {
     import('./services/demo.js?v=12'),
     import('./config/site-catalog.js?v=6'),
     import('./utils/extension-draft.js?v=5'),
-    import('./utils/app-store-draft.js'),
+    import('./utils/app-store-draft.js?v=2'),
   ]);
   let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();
   let pendingAppStoreDraft = null;
+  let appStoreShareGeneration = 0;
   const { createApp, defineAsyncComponent } = window.Vue;
   const component = (path) => defineAsyncComponent(() => loadSfc(path));
   let noticeTimer;
@@ -305,23 +306,33 @@ try {
           return;
         }
         pendingAppStoreDraft = draft;
+        appStoreShareGeneration++;
         this.openAppStoreDraft();
       },
-      openAppStoreDraft() {
+      async openAppStoreDraft() {
         if (!pendingAppStoreDraft || (!this.workspaceReady && !this.isDemo) ||
             this.loading || this.loadError) return;
-        const { site } = pendingAppStoreDraft;
+        const draft = pendingAppStoreDraft;
         pendingAppStoreDraft = null;
         if (this.editorOpen || this.sitePickerOpen || this.deleteTarget || this.saving) {
           this.notify('開いている操作を終えてから、App Storeで再度共有してください。', 'error');
           return;
         }
+        const shareGeneration = appStoreShareGeneration;
+        const workspaceGeneration = dataGeneration;
+        const name = draft.site?.name || await lookupAppStoreName(draft);
+        if (shareGeneration !== appStoreShareGeneration || workspaceGeneration !== dataGeneration ||
+            (!this.workspaceReady && !this.isDemo)) return;
+        if (this.editorOpen || this.sitePickerOpen || this.deleteTarget || this.saving) {
+          this.notify('開いている操作を終えてから、App Storeで再度共有してください。', 'error');
+          return;
+        }
         this.view = 'apps';
-        if (site) {
-          this.openEditorForSite(site);
+        if (name) {
+          this.openEditorManually(name);
         } else {
           this.sitePickerOpen = true;
-          this.notify('未登録のアプリです。候補を選ぶか、「その他」から入力してください。');
+          this.notify('App Storeの掲載名を取得できませんでした。候補を選ぶか、「その他」から入力してください。');
         }
       },
       openNewAccount(initialValues) {

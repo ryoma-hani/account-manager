@@ -21,7 +21,7 @@ import {
   suggestSitePurposeType,
 } from '../js/config/site-catalog.js';
 import { storageLinks } from '../js/config/storage-links.js';
-import { readAppStoreDraft } from '../js/utils/app-store-draft.js';
+import { lookupAppStoreName, readAppStoreDraft } from '../js/utils/app-store-draft.js';
 import { displayTwoFactor, parseTwoFactor, emailTwoFactorMethod, twoFactorEmailMaxLength } from '../js/utils/two-factor.js';
 
 const account = {
@@ -43,6 +43,8 @@ test('App Storeの共有リンクを公開アプリIDで照合する', () => {
   assert.equal(readAppStoreDraft('#app-store=' + encodeURIComponent(suicaUrl)).site, draft.site);
   assert.deepEqual(readAppStoreDraft('#app-store=https://apps.apple.com/app/id123'), {
     valid: true,
+    id: '123',
+    country: 'jp',
     site: undefined,
   });
   assert.equal(readAppStoreDraft('#other'), null);
@@ -55,6 +57,27 @@ test('App Storeの共有リンクを公開アプリIDで照合する', () => {
   ]) {
     assert.deepEqual(readAppStoreDraft('#app-store=' + url), { valid: false });
   }
+});
+
+test('候補外の掲載名を公開IDと国コードで取得し、別IDや通信失敗は手入力に戻す', async (t) => {
+  const draft = readAppStoreDraft('#app-store=https://apps.apple.com/us/app/id123?pt=456');
+  const fetch = t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true,
+    json: async () => ({
+      results: [
+        { kind: 'software', trackId: 456, trackName: '別のアプリ' },
+        { kind: 'software', trackId: 123, trackName: ' Example App ' },
+      ],
+    }),
+  }));
+  assert.equal(await lookupAppStoreName(draft), 'Example App');
+  const [url, options] = fetch.mock.calls[0].arguments;
+  assert.equal(url.href, 'https://itunes.apple.com/lookup?id=123&country=us&entity=software');
+  assert.equal(options.credentials, 'omit');
+  assert.equal(options.referrerPolicy, 'no-referrer');
+  assert.equal(await lookupAppStoreName({ ...draft, id: '789' }), '');
+  fetch.mock.mockImplementation(async () => { throw new Error('offline'); });
+  assert.equal(await lookupAppStoreName(draft), '');
 });
 
 test('90日まではOK、91日から要点検。時差のある環境でも日付だけで比較する', () => {
