@@ -1,4 +1,4 @@
-import { findSiteByUrl } from '../config/site-catalog.js?v=5';
+import { findSiteByUrl } from '../config/site-catalog.js?v=6';
 import { safeUrl } from './ledger.js?v=9';
 
 export function extensionDraftValues(message) {

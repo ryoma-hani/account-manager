@@ -21,6 +21,7 @@ import {
   suggestSitePurposeType,
 } from '../js/config/site-catalog.js';
 import { storageLinks } from '../js/config/storage-links.js';
+import { readAppStoreDraft } from '../js/utils/app-store-draft.js';
 import { displayTwoFactor, parseTwoFactor, emailTwoFactorMethod, twoFactorEmailMaxLength } from '../js/utils/two-factor.js';
 
 const account = {
@@ -32,6 +33,29 @@ const account = {
   category: '開発',
   last_reviewed_on: '2026-07-29',
 };
+
+test('App Storeの共有リンクを公開アプリIDで照合する', () => {
+  const suicaUrl = 'https://apps.apple.com/jp/app/suica/id1156875272?pt=123&ct=share';
+  const draft = readAppStoreDraft('#app-store=' + suicaUrl);
+  assert.equal(draft.site.name, 'モバイルSuica');
+  assert.equal(suggestSiteCategory(draft.site.name, ''), '生活');
+  assert.equal(suggestSitePurposeType(draft.site.name, '', [], ['個人用']), '個人用');
+  assert.equal(readAppStoreDraft('#app-store=' + encodeURIComponent(suicaUrl)).site, draft.site);
+  assert.deepEqual(readAppStoreDraft('#app-store=https://apps.apple.com/app/id123'), {
+    valid: true,
+    site: undefined,
+  });
+  assert.equal(readAppStoreDraft('#other'), null);
+  for (const url of [
+    'https://apps.apple.com.example/app/id1156875272',
+    'https://login:password@apps.apple.com/app/id1156875272',
+    'https://apps.apple.com/jp/developer/id1156875272',
+    'http://apps.apple.com/app/id1156875272',
+    'https%3A%2F%2F%',
+  ]) {
+    assert.deepEqual(readAppStoreDraft('#app-store=' + url), { valid: false });
+  }
+});
 
 test('90日まではOK、91日から要点検。時差のある環境でも日付だけで比較する', () => {
   assert.equal(reviewStatus(account, '2026-10-27').label, 'OK');

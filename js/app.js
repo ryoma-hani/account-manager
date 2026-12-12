@@ -19,6 +19,7 @@ try {
     { demoAccounts },
     { popularSites, popularApps, suggestSiteCategory, suggestSitePurposeType },
     { readExtensionDraft },
+    { readAppStoreDraft },
   ] = await Promise.all([
     import('./sfc-loader.js?v=14'),
     import('./services/auth.js?v=2'),
@@ -27,10 +28,12 @@ try {
     import('./utils/ledger.js?v=10'),
     import('./config/options.js?v=5'),
     import('./services/demo.js?v=12'),
-    import('./config/site-catalog.js?v=5'),
-    import('./utils/extension-draft.js?v=4'),
+    import('./config/site-catalog.js?v=6'),
+    import('./utils/extension-draft.js?v=5'),
+    import('./utils/app-store-draft.js'),
   ]);
   let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();
+  let pendingAppStoreDraft = null;
   const { createApp, defineAsyncComponent } = window.Vue;
   const component = (path) => defineAsyncComponent(() => loadSfc(path));
   let noticeTimer;
@@ -94,12 +97,15 @@ try {
       },
     },
     mounted() {
+      window.addEventListener('hashchange', this.receiveAppStoreDraft);
+      this.receiveAppStoreDraft();
       unsubscribe = auth.onSessionChange((_event, session) => this.syncSession(session));
       if (extensionDraftRequested && !pendingExtensionDraft)
         this.notify('下書きを受け取れませんでした。Vivaldiで「台帳に追加」を押し直してください。', 'error');
     },
     beforeUnmount() {
       unsubscribe?.();
+      window.removeEventListener('hashchange', this.receiveAppStoreDraft);
       authGeneration += 1;
       clearTimeout(noticeTimer);
     },
@@ -110,7 +116,10 @@ try {
         if (this.isDemo && !session) return;
         const generation = ++authGeneration;
         if (session?.user.id !== this.session?.user.id) {
-          if (this.session) pendingExtensionDraft = null;
+          if (this.session) {
+            pendingExtensionDraft = null;
+            pendingAppStoreDraft = null;
+          }
           this.workspaceReady = false;
           this.secondFactors = [];
           this.resetWorkspace();
@@ -204,6 +213,7 @@ try {
         this.phoneLines = [];
         this.booting = false;
         this.openExtensionDraft();
+        this.openAppStoreDraft();
       },
       async logout() {
         if (this.saving || this.passwordSaving) return;
@@ -211,6 +221,7 @@ try {
         try {
           if (!this.isDemo) await auth.signOut();
           pendingExtensionDraft = null;
+          pendingAppStoreDraft = null;
           this.isDemo = false;
           this.syncSession(null);
           this.resetWorkspace();
@@ -244,7 +255,10 @@ try {
             this.loadError = errorMessage(error);
           }
         } finally {
-          if (generation === dataGeneration) this.loading = false;
+          if (generation === dataGeneration) {
+            this.loading = false;
+            this.openAppStoreDraft();
+          }
         }
       },
       openEditor(account = null) {
@@ -278,6 +292,37 @@ try {
         this.openNewAccount(pendingExtensionDraft);
         pendingExtensionDraft = null;
         this.notify('入力された内容を確認して保存してください。');
+      },
+      receiveAppStoreDraft() {
+        const draft = readAppStoreDraft(location.hash);
+        if (!draft) return;
+
+        const url = new URL(location.href);
+        url.hash = '';
+        history.replaceState(history.state, '', url);
+        if (!draft.valid) {
+          this.notify('App Storeのアプリ詳細ページから共有してください。', 'error');
+          return;
+        }
+        pendingAppStoreDraft = draft;
+        this.openAppStoreDraft();
+      },
+      openAppStoreDraft() {
+        if (!pendingAppStoreDraft || (!this.workspaceReady && !this.isDemo) ||
+            this.loading || this.loadError) return;
+        const { site } = pendingAppStoreDraft;
+        pendingAppStoreDraft = null;
+        if (this.editorOpen || this.sitePickerOpen || this.deleteTarget || this.saving) {
+          this.notify('開いている操作を終えてから、App Storeで再度共有してください。', 'error');
+          return;
+        }
+        this.view = 'apps';
+        if (site) {
+          this.openEditorForSite(site);
+        } else {
+          this.sitePickerOpen = true;
+          this.notify('未登録のアプリです。候補を選ぶか、「その他」から入力してください。');
+        }
       },
       openNewAccount(initialValues) {
         this.sitePickerOpen = false;

@@ -10,10 +10,10 @@ export const popularSites = [
   { name: 'GitHub', url: 'https://github.com/login', logo: 'github', category: '開発' },
   { name: 'Google', url: 'https://accounts.google.com/', logo: 'google', category: '生活', domains: ['google.com', 'google.co.jp'] },
   { name: 'Instagram', url: 'https://www.instagram.com/accounts/login/', logo: 'instagram', category: 'SNS' },
-  { name: 'LINE', url: 'https://access.line.me/', logo: 'line', category: 'SNS', domains: ['line.me'] },
+  { name: 'LINE', url: 'https://access.line.me/', logo: 'line', category: 'SNS', domains: ['line.me'], appStoreId: '443904275' },
   { name: 'LinkedIn', url: 'https://www.linkedin.com/login', logo: 'linkedin', category: 'SNS' },
   { name: 'Microsoft', url: 'https://login.live.com/', logo: 'microsoft', category: '仕事', domains: ['live.com', 'microsoft.com', 'outlook.com'] },
-  { name: 'Netflix', url: 'https://www.netflix.com/login', logo: 'netflix', category: '娯楽' },
+  { name: 'Netflix', url: 'https://www.netflix.com/login', logo: 'netflix', category: '娯楽', appStoreId: '363590051' },
   { name: 'Notion', url: 'https://www.notion.so/login', logo: 'notion', category: '仕事', domains: ['notion.com'] },
   { name: 'PayPal', url: 'https://www.paypal.com/signin', logo: 'paypal', category: '金融・決済' },
   { name: 'Rakuten', url: 'https://grp01.id.rakuten.co.jp/rms/nid/login', logo: 'rakuten', category: '買い物', domains: ['rakuten.co.jp'] },
@@ -24,9 +24,9 @@ export const popularSites = [
 ];
 
 const mobileAppPresets = [
-  { name: 'はま寿司', category: '生活', aliases: ['はますし', 'ハマスシ'] },
-  { name: 'モバイルSuica', category: '生活', aliases: ['Suica', 'スイカ', 'モバイルスイカ'] },
-  { name: 'モバイルPASMO', category: '生活', aliases: ['PASMO', 'パスモ', 'モバイルパスモ'] },
+  { name: 'はま寿司', category: '生活', aliases: ['はますし', 'ハマスシ'], appStoreId: '1523009390' },
+  { name: 'モバイルSuica', category: '生活', aliases: ['Suica', 'スイカ', 'モバイルスイカ'], appStoreId: '1156875272' },
+  { name: 'モバイルPASMO', category: '生活', aliases: ['PASMO', 'パスモ', 'モバイルパスモ'], appStoreId: '1489151487' },
 ];
 
 const mobileSiteNames = new Set([
