@@ -219,7 +219,7 @@
                 </option>
               </select>
               <small v-if="suggestedCategory" id="account-category-suggestion">
-                サイトからの候補：{{ suggestedCategory }}
+                自動入力の候補：{{ suggestedCategory }}
               </small>
             </label>
             <label v-if="showStatusField" class="field" for="account-status"

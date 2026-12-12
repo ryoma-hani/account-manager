@@ -23,7 +23,7 @@
       defer
       src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"
     ></script>
-    <script type="module" src="./js/app.js?v=17"></script>
+    <script type="module" src="./js/app.js?v=18"></script>
   </head>
   <body>
     <div id="boot-status" class="boot-status" role="status">
@@ -209,6 +209,7 @@
         <site-picker
           v-if="sitePickerOpen"
           :sites="siteCatalog"
+          :app-only="view === 'apps'"
           @close="closeSitePicker"
           @select="openEditorForSite"
           @manual="openEditorManually"

@@ -17,7 +17,7 @@ try {
     ledger,
     { freshOptions, normalizeOptions },
     { demoAccounts },
-    { popularSites, suggestSiteCategory, suggestSitePurposeType },
+    { popularSites, popularApps, suggestSiteCategory, suggestSitePurposeType },
     { readExtensionDraft },
   ] = await Promise.all([
     import('./sfc-loader.js?v=14'),
@@ -27,8 +27,8 @@ try {
     import('./utils/ledger.js?v=10'),
     import('./config/options.js?v=5'),
     import('./services/demo.js?v=12'),
-    import('./config/site-catalog.js?v=4'),
-    import('./utils/extension-draft.js?v=3'),
+    import('./config/site-catalog.js?v=5'),
+    import('./utils/extension-draft.js?v=4'),
   ]);
   let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();
   const { createApp, defineAsyncComponent } = window.Vue;
@@ -61,7 +61,6 @@ try {
       accounts: [],
       phoneLines: [],
       options: freshOptions(),
-      siteCatalog: popularSites,
       loading: false,
       saving: false,
       authBusy: false,
@@ -81,6 +80,9 @@ try {
       deleteTarget: null,
     }),
     computed: {
+      siteCatalog() {
+        return this.view === 'apps' ? popularApps : popularSites;
+      },
       appAccounts() {
         return this.accounts.filter(account => account.is_app_only);
       },
@@ -247,10 +249,6 @@ try {
       },
       openEditor(account = null) {
         if (this.loading || this.loadError || this.saving) return;
-        if (!account && this.view === 'apps') {
-          this.openNewAccount({ is_app_only: true, has_mobile_app: true });
-          return;
-        }
         if (!account) {
           this.sitePickerOpen = true;
           return;
@@ -262,6 +260,14 @@ try {
         this.editorOpen = true;
       },
       openEditorForSite(site) {
+        if (this.view === 'apps') {
+          this.openNewAccount({
+            service_name: site.name,
+            is_app_only: true,
+            has_mobile_app: true,
+          });
+          return;
+        }
         this.openNewAccount({
           service_name: site.name,
           login_url: site.url,

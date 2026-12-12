@@ -8,8 +8,8 @@
   >
     <header class="site-picker-header">
       <div>
-        <span class="eyebrow">ログイン情報を追加</span>
-        <h2 id="site-picker-title">サービスを選ぶ</h2>
+        <span class="eyebrow">{{ appOnly ? 'アプリのみ' : 'ログイン情報を追加' }}</span>
+        <h2 id="site-picker-title">{{ appOnly ? 'アプリを選ぶ' : 'サービスを選ぶ' }}</h2>
       </div>
       <button class="icon-button" aria-label="閉じる" @click="$emit('close')">
         <app-icon name="close" />
@@ -23,11 +23,12 @@
           ref="search"
           v-model="query"
           type="search"
-          placeholder="Webサイト・アプリを検索"
+          :aria-label="appOnly ? 'アプリを検索' : 'Webサイト・アプリを検索'"
+          :placeholder="appOnly ? 'アプリを検索' : 'Webサイト・アプリを検索'"
           autocomplete="off"
         />
       </label>
-      <p>選ぶとサービス名・ログインURL・カテゴリの候補が入力されます。</p>
+      <p>{{ appOnly ? 'アプリ名と、該当するカテゴリ・用途種別の候補が入力されます。' : '選ぶとサービス名・ログインURL・カテゴリの候補が入力されます。' }}</p>
     </div>
     <div class="site-picker-list" aria-label="よく使われるサービス">
       <button
@@ -58,7 +59,7 @@
         </span>
         <span class="site-picker-copy">
           <strong>{{ site.name }}</strong>
-          <small>{{ site.host }}</small>
+          <small>{{ appOnly ? site.category : site.host }}</small>
         </span>
         <app-icon name="chevron" :size="18" />
       </button>
@@ -78,7 +79,10 @@
 import AppIcon from './AppIcon.vue';
 export default {
   components: { AppIcon },
-  props: { sites: { type: Array, required: true } },
+  props: {
+    sites: { type: Array, required: true },
+    appOnly: Boolean,
+  },
   emits: ['close', 'select', 'manual'],
   data() {
     return { query: '', failedLogos: [] };
@@ -87,16 +91,16 @@ export default {
     sitesWithHosts() {
       return this.sites.map((site) => ({
         ...site,
-        host: new URL(site.url).hostname.replace(/^www\./, ''),
+        host: site.url ? new URL(site.url).hostname.replace(/^www\./, '') : '',
       }));
     },
     filteredSites() {
       const query = this.normalize(this.query);
       if (!query) return this.sitesWithHosts;
       return this.sitesWithHosts.filter(
-        (site) =>
-          this.normalize(site.name).includes(query) ||
-          this.normalize(site.host).includes(query),
+        (site) => [site.name, site.host, ...(site.aliases ?? [])].some(
+          (label) => this.normalize(label).includes(query),
+        ),
       );
     },
   },

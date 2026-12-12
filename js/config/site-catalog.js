@@ -23,6 +23,22 @@ export const popularSites = [
   { name: 'Yahoo! JAPAN', url: 'https://login.yahoo.co.jp/', category: '生活', domains: ['yahoo.co.jp'] },
 ];
 
+const mobileAppPresets = [
+  { name: 'はま寿司', category: '生活', aliases: ['はますし', 'ハマスシ'] },
+  { name: 'モバイルSuica', category: '生活', aliases: ['Suica', 'スイカ', 'モバイルスイカ'] },
+  { name: 'モバイルPASMO', category: '生活', aliases: ['PASMO', 'パスモ', 'モバイルパスモ'] },
+];
+
+const mobileSiteNames = new Set([
+  'Amazon', 'Discord', 'Dropbox', 'Facebook', 'GitHub', 'Google', 'Instagram',
+  'LINE', 'LinkedIn', 'Netflix', 'Notion', 'PayPal', 'Rakuten', 'Slack', 'Spotify', 'X',
+]);
+export const popularApps = [
+  ...mobileAppPresets,
+  ...popularSites.filter((site) => mobileSiteNames.has(site.name)),
+];
+const namedServices = [...popularSites, ...mobileAppPresets];
+
 const recommendedPurposeTypes = {
   Adobe: ['仕事用'],
   Amazon: ['ネットショッピング', '個人用'],
@@ -36,6 +52,9 @@ const recommendedPurposeTypes = {
   Rakuten: ['ネットショッピング', '個人用'],
   Slack: ['仕事用'],
   Spotify: ['音楽配信', '個人用'],
+  はま寿司: ['飲食', '外食', '個人用'],
+  モバイルSuica: ['交通系IC', '交通', '個人用'],
+  モバイルPASMO: ['交通系IC', '交通', '個人用'],
 };
 
 function normalizeName(name) {
@@ -69,8 +88,8 @@ export function findSiteByUrl(url) {
 
 function findSiteByName(name) {
   const normalizedName = normalizeName(name);
-  return popularSites.find(
-    (site) => normalizeName(site.name) === normalizedName,
+  return namedServices.find((site) =>
+    [site.name, ...(site.aliases ?? [])].some((label) => normalizeName(label) === normalizedName),
   );
 }
 

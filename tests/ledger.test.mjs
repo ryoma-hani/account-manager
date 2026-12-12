@@ -14,7 +14,12 @@ import {
   choicesFor,
 } from '../js/utils/ledger.js';
 import { normalizeOptions, normalizeStorageLocation, freshOptions } from '../js/config/options.js';
-import { suggestSitePurposeType } from '../js/config/site-catalog.js';
+import {
+  findSiteByUrl,
+  popularApps,
+  suggestSiteCategory,
+  suggestSitePurposeType,
+} from '../js/config/site-catalog.js';
 import { storageLinks } from '../js/config/storage-links.js';
 import { displayTwoFactor, parseTwoFactor, emailTwoFactorMethod, twoFactorEmailMaxLength } from '../js/utils/two-factor.js';
 
@@ -296,4 +301,14 @@ test('新規の用途種別は同じサービスの記録を優先し、複数�
   assert.equal(suggestSitePurposeType('Amazon', '', [amazon, { ...amazon, purpose_type: '個人用' }], options), '');
   assert.equal(suggestSitePurposeType('Netflix', 'https://amazon.co.jp/', [], options), '');
   assert.equal(suggestSitePurposeType('未知のサービス', 'https://example.org/', [], options), '');
+});
+
+test('アプリ候補はログインURLなしでも分類し、登録済みの用途を優先する', () => {
+  const suica = popularApps.find((app) => app.name === 'モバイルSuica');
+  assert.equal(suica?.url, undefined);
+  assert.equal(suggestSiteCategory('スイカ', ''), '生活');
+  assert.equal(suggestSitePurposeType(suica.name, '', [], ['交通系IC', '個人用']), '交通系IC');
+  const saved = [{ service_name: 'スイカ', purpose_type: '仕事用' }];
+  assert.equal(suggestSitePurposeType(suica.name, '', saved, ['仕事用', '個人用']), '仕事用');
+  assert.equal(findSiteByUrl('https://www.jreast.co.jp/mobilesuica/'), undefined);
 });
