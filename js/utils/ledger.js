@@ -1,3 +1,5 @@
+import { parseAppStoreUrl } from './app-store-url.js';
+
 const dayMs = 86400000;
 
 export function todayString(now = new Date()) {
@@ -77,6 +79,7 @@ export function blankAccount() {
   return {
     service_name: '',
     login_url: '',
+    app_store_url: '',
     has_mobile_app: false,
     is_app_only: false,
     login_id: '',
@@ -108,6 +111,7 @@ export function accountPayload(account) {
   payload.social_login_account_id = payload.uses_social_login && account.social_login_account_id
     ? account.social_login_account_id : null;
   payload.last_reviewed_on = payload.last_reviewed_on || null;
+  payload.app_store_url = parseAppStoreUrl(payload.app_store_url)?.url ?? '';
   return payload;
 }
 
@@ -144,6 +148,8 @@ export function validateAccount(account, today = todayString(), previous = null)
     return 'アカウント一覧へ移すには、同じアカウントで使うWebログインURLを入力してください。';
   if (account.login_url && !safeUrl(account.login_url))
     return 'ログインURLは、IDやパスワードを含まない http:// または https:// のURLを入力してください。';
+  if (account.app_store_url && !parseAppStoreUrl(account.app_store_url))
+    return 'App Storeにあるアプリの詳細ページのURLを入力してください。';
   if (account.last_reviewed_on && dateDay(account.last_reviewed_on) === null)
     return 'パス更新日を確認してください。';
   if (account.last_reviewed_on && account.last_reviewed_on > today)

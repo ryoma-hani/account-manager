@@ -30,6 +30,12 @@ create table if not exists public.accounts (
 create index if not exists accounts_owner_created_idx on public.accounts (user_id, created_at desc, id);
 
 alter table public.accounts
+  add column if not exists app_store_url text not null default ''
+  constraint accounts_app_store_url_check check (
+    app_store_url = '' or app_store_url ~ '^https://apps[.]apple[.]com/[a-z]{2}/app/id[1-9][0-9]{0,17}$'
+  );
+
+alter table public.accounts
   add column if not exists uses_social_login boolean,
   add column if not exists social_login_account_id uuid;
 create unique index if not exists accounts_owner_id_idx on public.accounts (user_id, id);

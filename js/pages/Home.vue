@@ -343,6 +343,14 @@
                       :aria-label="account.service_name + 'を' + mobileAppLinks.get(account.id).label"
                       referrerpolicy="no-referrer"
                     >{{ mobileAppLinks.get(account.id).label }}<app-icon name="external" :size="12" /></a>
+                    <a
+                      v-if="appStoreLinks.get(account.id)"
+                      class="mobile-app-link"
+                      :href="appStoreLinks.get(account.id)"
+                      :aria-label="account.service_name + 'をApp Storeで見る（iPhoneのみ）'"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    ><span>App Storeで見る（iPhoneのみ）</span><app-icon name="external" :size="12" /></a>
                   </td>
                   <td class="storage-cell" data-label="保管場所">
                     <div v-if="storageLinkFor(account)" class="storage-links">
@@ -456,7 +464,7 @@
 
 <script>
 import AppIcon from '../components/AppIcon.vue';
-import { verifiedMobileAppLink } from '../config/mobile-app-links.js';
+import { iphoneAppStoreLink, verifiedMobileAppLink } from '../config/mobile-app-links.js';
 import { storageLinks } from '../config/storage-links.js';
 import { displayTwoFactor } from '../utils/two-factor.js';
 import {
@@ -532,6 +540,11 @@ export default {
     mobileAppLinks() {
       return new Map(this.accounts.map((account) => [
         account.id, verifiedMobileAppLink(account, navigator),
+      ]));
+    },
+    appStoreLinks() {
+      return new Map(this.accounts.map((account) => [
+        account.id, iphoneAppStoreLink(account, navigator),
       ]));
     },
     hasFilters() {

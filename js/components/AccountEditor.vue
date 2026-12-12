@@ -62,6 +62,17 @@
               <input v-model="form.has_mobile_app" type="checkbox" />
               <span>スマホアプリで利用できる</span>
             </label>
+            <label v-if="form.has_mobile_app" class="field field-wide" for="account-app-store-url">
+              <span>App StoreのURL（iPhoneのみ）</span>
+              <input
+                id="account-app-store-url"
+                v-model.trim="form.app_store_url"
+                type="url"
+                placeholder="https://apps.apple.com/jp/app/…"
+                maxlength="2048"
+              />
+              <small class="field-note">iPhoneの一覧に「App Storeで見る」を表示します。インストール済みなら、App Storeで「開く」を押せます。</small>
+            </label>
             <button v-if="account && !account.is_app_only && !form.is_app_only && !form.login_url"
               type="button" class="button button-secondary field-wide"
               @click="form.is_app_only = true; form.has_mobile_app = true">「アプリのみ」で管理する</button>

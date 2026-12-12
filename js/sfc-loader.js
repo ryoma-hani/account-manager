@@ -1,8 +1,8 @@
-import * as ledger from './utils/ledger.js?v=10';
+import * as ledger from './utils/ledger.js?v=11';
 import * as optionsConfig from './config/options.js?v=5';
 import * as twoFactor from './utils/two-factor.js';
 import * as storageLinksConfig from './config/storage-links.js?v=2';
-import * as mobileAppLinks from './config/mobile-app-links.js?v=6';
+import * as mobileAppLinks from './config/mobile-app-links.js?v=7';
 import * as auth from './services/auth.js?v=2';
 
 const base = new URL('../', import.meta.url);

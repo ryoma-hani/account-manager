@@ -22,6 +22,7 @@ import {
 } from '../js/config/site-catalog.js';
 import { storageLinks } from '../js/config/storage-links.js';
 import { lookupAppStoreName, readAppStoreDraft } from '../js/utils/app-store-draft.js';
+import { iphoneAppStoreLink, verifiedMobileAppLink } from '../js/config/mobile-app-links.js';
 import { displayTwoFactor, parseTwoFactor, emailTwoFactorMethod, twoFactorEmailMaxLength } from '../js/utils/two-factor.js';
 
 const account = {
@@ -45,6 +46,7 @@ test('App Storeの共有リンクを公開アプリIDで照合する', () => {
     valid: true,
     id: '123',
     country: 'jp',
+    url: 'https://apps.apple.com/jp/app/id123',
     site: undefined,
   });
   assert.equal(readAppStoreDraft('#other'), null);
@@ -57,6 +59,31 @@ test('App Storeの共有リンクを公開アプリIDで照合する', () => {
   ]) {
     assert.deepEqual(readAppStoreDraft('#app-store=' + url), { valid: false });
   }
+});
+
+test('App Storeの掲載URLは正規化して保存し、iPhoneだけに表示する', () => {
+  const iphone = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)' };
+  const app = {
+    ...account,
+    service_name: 'はま寿司',
+    has_mobile_app: true,
+    is_app_only: true,
+    login_url: '',
+    app_store_url: 'https://apps.apple.com/jp/app/hamasushi/id1523009390?pt=123#example',
+  };
+  const canonical = 'https://apps.apple.com/jp/app/id1523009390';
+  assert.equal(validateAccount(app), '');
+  assert.equal(accountPayload(app).app_store_url, canonical);
+  assert.equal(iphoneAppStoreLink(app, iphone), canonical);
+  assert.equal(verifiedMobileAppLink(app, iphone)?.label, 'ショートカットで開く');
+  for (const userAgent of ['Android', 'iPad', 'Macintosh']) {
+    assert.equal(iphoneAppStoreLink(app, { userAgent }), '');
+  }
+  assert.equal(accountPayload(account).app_store_url, '');
+  assert.equal(iphoneAppStoreLink({ ...app, has_mobile_app: false }, iphone), '');
+  const invalid = { ...app, app_store_url: 'https://apps.apple.com.example/jp/app/id1523009390' };
+  assert.match(validateAccount(invalid), /App Store/);
+  assert.equal(iphoneAppStoreLink(invalid, iphone), '');
 });
 
 test('候補外の掲載名を公開IDと国コードで取得し、別IDや通信失敗は手入力に戻す', async (t) => {

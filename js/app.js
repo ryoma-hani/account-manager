@@ -21,16 +21,16 @@ try {
     { readExtensionDraft },
     { readAppStoreDraft, lookupAppStoreName },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=14'),
+    import('./sfc-loader.js?v=15'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=11'),
+    import('./services/accounts.js?v=12'),
     import('./services/supabase.js'),
-    import('./utils/ledger.js?v=10'),
+    import('./utils/ledger.js?v=11'),
     import('./config/options.js?v=5'),
-    import('./services/demo.js?v=12'),
+    import('./services/demo.js?v=13'),
     import('./config/site-catalog.js?v=6'),
     import('./utils/extension-draft.js?v=5'),
-    import('./utils/app-store-draft.js?v=2'),
+    import('./utils/app-store-draft.js?v=3'),
   ]);
   let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();
   let pendingAppStoreDraft = null;
@@ -278,6 +278,7 @@ try {
         if (this.view === 'apps') {
           this.openNewAccount({
             service_name: site.name,
+            app_store_url: site.appStoreId ? `https://apps.apple.com/jp/app/id${site.appStoreId}` : '',
             is_app_only: true,
             has_mobile_app: true,
           });
@@ -328,12 +329,13 @@ try {
           return;
         }
         this.view = 'apps';
-        if (name) {
-          this.openEditorManually(name);
-        } else {
-          this.sitePickerOpen = true;
-          this.notify('App Storeの掲載名を取得できませんでした。候補を選ぶか、「その他」から入力してください。');
-        }
+        this.openNewAccount({
+          service_name: name,
+          app_store_url: draft.url,
+          is_app_only: true,
+          has_mobile_app: true,
+        });
+        if (!name) this.notify('App Storeの掲載名を取得できませんでした。サービス名を入力してください。');
       },
       openNewAccount(initialValues) {
         this.sitePickerOpen = false;

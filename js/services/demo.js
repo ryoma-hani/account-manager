@@ -1,4 +1,4 @@
-import { blankAccount, todayString } from '../utils/ledger.js?v=10';
+import { blankAccount, todayString } from '../utils/ledger.js?v=11';
 
 function daysAgo(days) {
   const date = new Date();
@@ -16,6 +16,7 @@ export function demoAccounts() {
       '利用中',
       null,
       '',
+      { app_store_url: 'https://apps.apple.com/jp/app/id1523009390' },
     ],
     [
       'Notion',

@@ -1,4 +1,5 @@
-import { safeUrl } from '../utils/ledger.js?v=9';
+import { safeUrl } from '../utils/ledger.js?v=11';
+import { parseAppStoreUrl } from '../utils/app-store-url.js';
 
 // 実機で起動を確認した公式HTTPSリンクだけを、OS別に登録します。
 // 形式: { '正規のサービス名': { ios: 'https://…', android: 'https://…' } }
@@ -26,4 +27,9 @@ export function verifiedMobileAppLink(account, device) {
     };
   }
   return null;
+}
+
+export function iphoneAppStoreLink(account, device) {
+  if (account.has_mobile_app !== true || !/\biPhone\b/i.test(device.userAgent)) return '';
+  return parseAppStoreUrl(account.app_store_url)?.url ?? '';
 }
