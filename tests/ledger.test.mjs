@@ -17,8 +17,7 @@ import { normalizeOptions, normalizeStorageLocation, freshOptions } from '../js/
 import {
   findSiteByUrl,
   popularApps,
-  suggestSiteCategory,
-  suggestSitePurposeType,
+  suggestAccountClassification,
 } from '../js/config/site-catalog.js';
 import { storageLinks } from '../js/config/storage-links.js';
 import { readAppStoreDraft } from '../js/utils/app-store-draft.js';
@@ -40,8 +39,9 @@ test('App Storeの共有リンクを公開アプリIDで照合する', () => {
   const suicaUrl = 'https://apps.apple.com/jp/app/suica/id1156875272?pt=123&ct=share';
   const draft = readAppStoreDraft('#app-store=' + suicaUrl);
   assert.equal(draft.site.name, 'モバイルSuica');
-  assert.equal(suggestSiteCategory(draft.site.name, ''), '生活');
-  assert.equal(suggestSitePurposeType(draft.site.name, '', [], ['個人用']), '個人用');
+  assert.deepEqual(suggestAccountClassification({ service_name: draft.site.name }, [], {
+    category: ['生活'], purpose_type: ['個人用'],
+  }), { category: '生活', purposeType: '個人用' });
   assert.equal(readAppStoreDraft('#app-store=' + encodeURIComponent(suicaUrl)).site, draft.site);
   assert.deepEqual(readAppStoreDraft('#app-store=https://apps.apple.com/app/id123'), {
     valid: true,
@@ -406,21 +406,43 @@ test('拡張機能の下書きは候補サイトを解決し、選択したID以
 
 test('新規の用途種別は同じサービスの記録を優先し、複数用途の場合は空欄にする', () => {
   const amazon = { service_name: 'Amazon', login_url: 'https://www.amazon.co.jp/', purpose_type: '家族用' };
-  const options = ['個人用', '家族用', 'ﾈｯﾄｼｮｯﾋﾟﾝｸﾞ'];
-  assert.equal(suggestSitePurposeType('Amazon', '', [], options), 'ﾈｯﾄｼｮｯﾋﾟﾝｸﾞ');
-  assert.equal(suggestSitePurposeType('', 'https://www.amazon.com/', [amazon], options), '家族用');
-  assert.equal(suggestSitePurposeType('Amazon', '', [amazon], ['個人用']), '');
-  assert.equal(suggestSitePurposeType('Amazon', '', [amazon, { ...amazon, purpose_type: '個人用' }], options), '');
-  assert.equal(suggestSitePurposeType('Netflix', 'https://amazon.co.jp/', [], options), '');
-  assert.equal(suggestSitePurposeType('未知のサービス', 'https://example.org/', [], options), '');
+  const options = { category: ['買い物', 'その他'], purpose_type: ['個人用', '家族用', 'ﾈｯﾄｼｮｯﾋﾟﾝｸﾞ'] };
+  const purpose = (account, saved = [], selections = options) =>
+    suggestAccountClassification(account, saved, selections).purposeType;
+  assert.equal(purpose(amazon), 'ﾈｯﾄｼｮｯﾋﾟﾝｸﾞ');
+  assert.equal(purpose({ login_url: 'https://www.amazon.com/' }, [amazon]), '家族用');
+  assert.equal(purpose(amazon, [amazon], { purpose_type: ['個人用'] }), '');
+  assert.equal(purpose(amazon, [amazon, { ...amazon, purpose_type: '個人用' }]), '');
+  assert.equal(purpose({ service_name: 'Netflix', login_url: 'https://amazon.co.jp/' }), '');
+  assert.equal(purpose({ service_name: '未知のサービス', login_url: 'https://example.org/' }), '個人用');
 });
 
 test('アプリ候補はログインURLなしでも分類し、登録済みの用途を優先する', () => {
   const suica = popularApps.find((app) => app.name === 'モバイルSuica');
   assert.equal(suica?.url, undefined);
-  assert.equal(suggestSiteCategory('スイカ', ''), '生活');
-  assert.equal(suggestSitePurposeType(suica.name, '', [], ['交通系IC', '個人用']), '交通系IC');
+  const options = { category: ['生活'], purpose_type: ['交通系IC', '個人用', '仕事用'] };
+  assert.deepEqual(suggestAccountClassification({ service_name: 'スイカ' }, [], options),
+    { category: '生活', purposeType: '交通系IC' });
   const saved = [{ service_name: 'スイカ', purpose_type: '仕事用' }];
-  assert.equal(suggestSitePurposeType(suica.name, '', saved, ['仕事用', '個人用']), '仕事用');
+  assert.equal(suggestAccountClassification({ service_name: suica.name }, saved, options).purposeType, '仕事用');
   assert.equal(findSiteByUrl('https://www.jreast.co.jp/mobilesuica/'), undefined);
+});
+
+test('既知でないWebやアプリにも種類や過去の登録から分類を提案する', () => {
+  const options = {
+    category: ['買い物', '生活', '金融・決済', 'その他'],
+    purpose_type: ['個人用', '仕事用', '銀行', 'ネットショッピング', '決済', '旅行'],
+  };
+  const bank = { service_name: 'サンプル銀行', login_url: 'https://example.org/login' };
+  assert.deepEqual(suggestAccountClassification(bank, [], options), { category: '金融・決済', purposeType: '銀行' });
+  const app = { service_name: 'ホームセンターナフコ', app_store_url: 'https://apps.apple.com/jp/app/id1416956158' };
+  assert.deepEqual(suggestAccountClassification(app, [], options, { genre: 'Lifestyle' }),
+    { category: '買い物', purposeType: 'ネットショッピング' });
+  assert.deepEqual(suggestAccountClassification({ service_name: '架空アプリ' }, [], options, { genre: 'Travel' }),
+    { category: '生活', purposeType: '旅行' });
+  assert.deepEqual(suggestAccountClassification(app, [{ ...app, service_name: '別名', category: '生活', purpose_type: '仕事用' }], options),
+    { category: '生活', purposeType: '仕事用' });
+  assert.deepEqual(suggestAccountClassification({ service_name: '未知のサービス' }, [], options),
+    { category: 'その他', purposeType: '個人用' });
+  assert.deepEqual(suggestAccountClassification({}, [], options), { category: '', purposeType: '' });
 });

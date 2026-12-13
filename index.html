@@ -23,7 +23,7 @@
       defer
       src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"
     ></script>
-    <script type="module" src="./js/app.js?v=24"></script>
+    <script type="module" src="./js/app.js?v=25"></script>
   </head>
   <body>
     <div id="boot-status" class="boot-status" role="status">
@@ -224,8 +224,7 @@
           :account="editingAccount"
           :accounts="accounts"
           :initial-values="editorInitialValues"
-          :suggest-category="suggestSiteCategory"
-          :suggest-purpose-type="suggestSitePurposeType"
+          :suggest-classification="suggestAccountClassification"
           :options="options"
           :phone-lines="phoneLines"
           :saving="saving"

@@ -31,6 +31,7 @@ function listingFromResult(result, country) {
     appStoreUrl: listing.url,
     name,
     developer: typeof result.artistName === 'string' ? result.artistName : '',
+    genre: typeof result.primaryGenreName === 'string' ? result.primaryGenreName : '',
     iconUrl: safeAppStoreIconUrl(result.artworkUrl100) || safeAppStoreIconUrl(result.artworkUrl60),
   };
 }

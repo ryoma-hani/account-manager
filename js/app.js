@@ -17,22 +17,22 @@ try {
     ledger,
     { freshOptions, normalizeOptions },
     { demoAccounts },
-    { popularSites, popularApps, suggestSiteCategory, suggestSitePurposeType },
+    { popularSites, popularApps, suggestAccountClassification },
     { readExtensionDraft },
     { readAppStoreDraft },
     { lookupAppStoreApp },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=18'),
+    import('./sfc-loader.js?v=19'),
     import('./services/auth.js?v=2'),
     import('./services/accounts.js?v=13'),
     import('./services/supabase.js'),
     import('./utils/ledger.js?v=12'),
     import('./config/options.js?v=5'),
     import('./services/demo.js?v=14'),
-    import('./config/site-catalog.js?v=6'),
-    import('./utils/extension-draft.js?v=5'),
-    import('./utils/app-store-draft.js?v=4'),
-    import('./services/app-store.js?v=2'),
+    import('./config/site-catalog.js?v=7'),
+    import('./utils/extension-draft.js?v=6'),
+    import('./utils/app-store-draft.js?v=5'),
+    import('./services/app-store.js?v=3'),
   ]);
   let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();
   let pendingAppStoreDraft = null;
@@ -117,8 +117,7 @@ try {
       clearTimeout(noticeTimer);
     },
     methods: {
-      suggestSiteCategory,
-      suggestSitePurposeType,
+      suggestAccountClassification,
       async syncSession(session) {
         if (this.isDemo && !session) return;
         const generation = ++authGeneration;
@@ -286,6 +285,7 @@ try {
             service_name: site.name,
             app_store_url: site.appStoreUrl || (site.appStoreId ? `https://apps.apple.com/jp/app/id${site.appStoreId}` : ''),
             app_store_icon_url: site.iconUrl || '',
+            appStoreGenre: site.genre || '',
             is_app_only: true,
             has_mobile_app: true,
           });
@@ -341,6 +341,7 @@ try {
           service_name: name,
           app_store_url: draft.url,
           app_store_icon_url: listing?.iconUrl || '',
+          appStoreGenre: listing?.genre || '',
           is_app_only: true,
           has_mobile_app: true,
         });

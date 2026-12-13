@@ -1,3 +1,5 @@
+import { parseAppStoreUrl } from '../utils/app-store-url.js?v=2';
+
 // サービス候補とおすすめのカテゴリ。ログインURL以外のドメインは domains に追加する。
 export const popularSites = [
   { name: 'Adobe', url: 'https://auth.services.adobe.com/en_US/index.html', category: '仕事', domains: ['adobe.com'] },
@@ -57,6 +59,43 @@ const recommendedPurposeTypes = {
   モバイルPASMO: ['交通系IC', '交通', '個人用'],
 };
 
+const purposeByCategory = {
+  仕事: ['仕事用'],
+  '金融・決済': ['金融・決済', '決済'],
+  買い物: ['買い物', 'ネットショッピング'],
+  SNS: ['SNS'],
+  開発: ['開発', '仕事用'],
+  娯楽: ['娯楽'],
+};
+
+const categoryByAppStoreGenre = {
+  business: ['仕事', '仕事用'],
+  travel: ['生活', '旅行', '交通'],
+  navigation: ['生活', '交通'],
+  productivity: ['仕事', '仕事用'],
+  music: ['娯楽', '音楽配信'],
+  games: ['娯楽', 'ゲーム'],
+  lifestyle: ['生活'],
+  entertainment: ['娯楽'],
+  finance: ['金融・決済', '金融・決済', '決済'],
+  education: ['生活', '教育'],
+  reference: ['生活', '学習'],
+  'food & drink': ['生活', '飲食', '外食'],
+  shopping: ['買い物', 'ネットショッピング', '買い物'],
+  'social networking': ['SNS', 'SNS'],
+};
+
+const nameRules = [
+  [/銀行|信用金庫|信用組合|ネットバンク|\bbank(?:ing)?\b/i, ['金融・決済', '銀行', 'ネットバンキング']],
+  [/証券|投資信託|株取引|\bbrokerage\b/i, ['金融・決済', '証券', '投資']],
+  [/クレジットカード|カード会員|\bcredit card\b/i, ['金融・決済', 'クレジットカード', '決済']],
+  [/電子マネー|キャッシュレス|決済/i, ['金融・決済', '決済']],
+  [/ホームセンター|ネットショッピング|オンライン(?:ショップ|ストア)|通販|フリマ/i, ['買い物', 'ネットショッピング', '買い物']],
+  [/動画配信|\bvideo streaming\b/i, ['娯楽', '動画配信']],
+  [/音楽配信|\bmusic streaming\b/i, ['娯楽', '音楽配信']],
+  [/鉄道|路線バス|交通系ic|\brailway\b/i, ['生活', '交通', '交通系IC']],
+];
+
 function normalizeName(name) {
   return (name ?? '').normalize('NFKC').trim().toLowerCase();
 }
@@ -93,42 +132,60 @@ function findSiteByName(name) {
   );
 }
 
-export function suggestSiteCategory(name, url) {
-  const byName = findSiteByName(name);
-  const byDomain = findSiteByUrl(url);
-  if (byName && byDomain && byName.category !== byDomain.category) return '';
-  return (byName || byDomain)?.category ?? '';
+function serviceIdentity(account) {
+  const name = normalizeName(account.service_name);
+  const host = hostname(account.login_url);
+  const appId = parseAppStoreUrl(account.app_store_url)?.id;
+  const byId = appId ? namedServices.find((site) => site.appStoreId === appId) : null;
+  const matches = new Set([byId, findSiteByName(name), findSiteByUrl(account.login_url)].filter(Boolean));
+  return { name, host, appId, site: matches.values().next().value, conflicting: matches.size > 1 };
 }
 
-export function suggestSitePurposeType(name, url, accounts, options) {
-  const byName = findSiteByName(name);
-  const byDomain = findSiteByUrl(url);
-  if (byName && byDomain && byName !== byDomain) return '';
+function matchesService(current, saved) {
+  if (saved.conflicting) return false;
+  if (current.appId && saved.appId) return current.appId === saved.appId;
+  if (current.site && saved.site) return current.site === saved.site;
+  if (current.host && saved.host) return current.host === saved.host;
+  return Boolean(current.name && current.name === saved.name);
+}
 
-  const site = byName || byDomain;
-  const normalizedName = normalizeName(name);
-  const host = hostname(url);
-  const savedTypes = new Set();
-  for (const account of accounts) {
-    if (!account.purpose_type?.trim()) continue;
-    const accountByName = findSiteByName(account.service_name);
-    const accountByDomain = findSiteByUrl(account.login_url);
-    if (accountByName && accountByDomain && accountByName !== accountByDomain) continue;
-    const accountSite = accountByName || accountByDomain;
-    const accountHost = hostname(account.login_url);
-    let isSameService = normalizedName && normalizedName === normalizeName(account.service_name);
-    if (host && accountHost) isSameService = host === accountHost;
-    if (site && accountSite) isSameService = site === accountSite;
-    if (isSameService) savedTypes.add(normalizeName(account.purpose_type));
-  }
-
-  if (savedTypes.size > 1) return '';
-  const candidates = savedTypes.size
-    ? [...savedTypes]
-    : recommendedPurposeTypes[site?.name] ?? [];
+function configuredSuggestion(values, fallback, options = []) {
+  if (values.size > 1) return '';
+  const candidates = values.size ? values : fallback;
   for (const candidate of candidates) {
     const option = options.find((value) => normalizeName(value) === normalizeName(candidate));
     if (option) return option;
   }
   return '';
+}
+
+export function suggestAccountClassification(account, accounts, options, { genre, useDefaults = true } = {}) {
+  const identity = serviceIdentity(account);
+  if (identity.conflicting || !(identity.name || identity.host || identity.appId))
+    return { category: '', purposeType: '' };
+
+  const categories = new Set();
+  const purposeTypes = new Set();
+  for (const saved of accounts) {
+    if (account.id && account.id === saved.id) continue;
+    if (!matchesService(identity, serviceIdentity(saved))) continue;
+    if (saved.category?.trim()) categories.add(normalizeName(saved.category));
+    if (saved.purpose_type?.trim()) purposeTypes.add(normalizeName(saved.purpose_type));
+  }
+  const nameHints = nameRules.filter(([pattern]) => pattern.test(identity.name)).map(([, hints]) => hints);
+  const nameCategories = new Set(nameHints.map(([category]) => category));
+  const genreKey = normalizeName(genre);
+  const genreHints = Object.hasOwn(categoryByAppStoreGenre, genreKey) ? categoryByAppStoreGenre[genreKey] : [];
+  const category = identity.site?.category || (nameCategories.size === 1 ? nameHints[0][0] : genreHints[0]);
+  const purposes = [
+    ...(recommendedPurposeTypes[identity.site?.name] ?? []),
+    ...(nameCategories.size === 1 ? nameHints.flatMap(([, ...types]) => types) : []),
+    ...(genreHints[0] === category ? genreHints.slice(1) : []),
+    ...(purposeByCategory[category] ?? []),
+    ...(useDefaults ? ['個人用'] : []),
+  ];
+  return {
+    category: configuredSuggestion(categories, category ? [category] : useDefaults ? ['その他'] : [], options.category),
+    purposeType: configuredSuggestion(purposeTypes, purposes, options.purpose_type),
+  };
 }

@@ -391,8 +391,7 @@ export default {
     account: Object,
     accounts: { type: Array, required: true },
     initialValues: Object,
-    suggestCategory: { type: Function, default: () => '' },
-    suggestPurposeType: { type: Function, default: () => '' },
+    suggestClassification: { type: Function, required: true },
     options: { type: Object, required: true },
     phoneLines: { type: Array, default: () => [] },
     saving: Boolean,
@@ -400,6 +399,7 @@ export default {
   },
   emits: ['close', 'save'],
   data() {
+    const { appStoreGenre, ...initialFields } = this.initialValues ?? {};
     const parsed = parseTwoFactor(
       this.account?.two_factor ?? this.initialValues?.two_factor,
     );
@@ -410,12 +410,13 @@ export default {
     );
     const knownApp = authenticatorApps.includes(parsed.appName);
     return {
+      appStoreGenre,
       storePickerOpen: false,
       iconAppId: parseAppStoreUrl((this.initialValues ?? this.account)?.app_store_url)?.id,
       form: {
         ...blankAccount(),
         ...(this.account ?? {}),
-        ...(this.initialValues ?? {}),
+        ...initialFields,
         last_reviewed_on: this.account?.last_reviewed_on ?? '',
         two_factor: parsed.method,
       },
@@ -456,11 +457,7 @@ export default {
     },
     suggestedCategory() {
       if (this.account?.category || this.categorySelected) return '';
-      const category = this.suggestCategory(
-        this.form.service_name,
-        this.form.login_url,
-      );
-      return this.options.category?.includes(category) ? category : '';
+      return this.classificationSuggestion.category;
     },
     selectedCategory: {
       get() {
@@ -473,12 +470,15 @@ export default {
     },
     suggestedPurposeType() {
       if (this.account || this.form.purpose_type || this.purposeTypeSelected) return '';
-      return this.suggestPurposeType(
-        this.form.service_name,
-        this.form.login_url,
-        this.accounts,
-        this.options.purpose_type,
-      );
+      return this.classificationSuggestion.purposeType;
+    },
+    classificationSuggestion() {
+      const initialId = parseAppStoreUrl(this.initialValues?.app_store_url)?.id;
+      const currentId = parseAppStoreUrl(this.form.app_store_url)?.id;
+      return this.suggestClassification(this.form, this.accounts, this.options, {
+        genre: initialId && initialId === currentId ? this.appStoreGenre : '',
+        useDefaults: !this.account,
+      });
     },
     selectedPurposeType: {
       get() {
