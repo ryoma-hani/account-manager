@@ -272,7 +272,9 @@
                 <tr v-for="(account, index) in visibleAccounts" :key="account.id">
                   <td class="service-cell">
                     <span class="service-avatar" :class="avatarColor(account)" aria-hidden="true">
-                      <store-artwork :src="account.app_store_icon_url || appStoreIcons.get(account.app_store_url)">{{ account.service_name.slice(0, 1).toUpperCase() }}</store-artwork>
+                      <store-artwork :src="account.app_store_icon_url || appStoreIcons.get(account.app_store_url)">
+                        <website-artwork :url="account.login_url">{{ account.service_name.slice(0, 1).toUpperCase() }}</website-artwork>
+                      </store-artwork>
                     </span>
                     <div class="service-copy">
                       <button
@@ -465,6 +467,7 @@
 <script>
 import AppIcon from '../components/AppIcon.vue';
 import StoreArtwork from '../components/StoreArtwork.vue';
+import WebsiteArtwork from '../components/WebsiteArtwork.vue';
 import { lookupAppStoreIcons } from '../services/app-store.js';
 import { iphoneAppStoreLink, verifiedMobileAppLink } from '../config/mobile-app-links.js';
 import { storageLinks } from '../config/storage-links.js';
@@ -489,7 +492,7 @@ function defaultFilters() {
 }
 
 export default {
-  components: { AppIcon, StoreArtwork },
+  components: { AppIcon, StoreArtwork, WebsiteArtwork },
   props: {
     appOnlyList: Boolean,
     allAccounts: { type: Array, required: true },

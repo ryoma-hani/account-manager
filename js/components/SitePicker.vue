@@ -22,7 +22,7 @@
           id="site-picker-search"
           ref="search"
           v-model="query"
-          @keydown.enter.prevent="findInAppStore()"
+          @keydown.enter.prevent="appOnly ? findInAppStore() : $refs.webSearch?.click()"
           type="search"
           :aria-label="appOnly ? 'アプリを検索' : 'Webサイト・アプリを検索'"
           :placeholder="appOnly ? 'アプリを検索' : 'Webサイト・アプリを検索'"
@@ -36,6 +36,27 @@
         type="button" :disabled="storeLoading" @click="findInAppStore()">
         {{ storeLoading ? 'App Storeを検索中…' : 'App Storeで検索' }}
       </button>
+      <a v-if="webSearchUrl" ref="webSearch" class="button button-secondary site-picker-store-search"
+        :href="webSearchUrl" target="_blank" rel="noopener noreferrer" @click="showWebUrl = true">
+        Webで検索（別タブ）
+      </a>
+      <label v-if="showWebUrl" class="field site-picker-web-url" for="site-picker-web-url">
+        <span>検索で見つけた公式サイトのURL</span>
+        <input id="site-picker-web-url" v-model.trim="webUrl" type="url"
+          placeholder="https://example.com/login" maxlength="2048" />
+      </label>
+      <button v-if="webCandidate" class="site-picker-item site-picker-url-choice" type="button"
+        @click="$emit('select', webCandidate)">
+        <span class="site-picker-mark" aria-hidden="true">
+          <website-artwork :url="webCandidate.url">{{ webCandidate.name[0] }}</website-artwork>
+        </span>
+        <span class="site-picker-copy">
+          <strong>{{ webCandidate.name }}</strong>
+          <small>{{ webCandidate.host }}</small>
+        </span>
+        <app-icon name="chevron" :size="18" />
+      </button>
+      <p v-else-if="showWebUrl && webUrl" class="field-note">http:// または https:// のURLを入力してください。</p>
     </div>
     <div class="site-picker-list" :aria-label="storeResults ? 'App Storeの検索結果' : 'よく使われるサービス'" :aria-busy="storeLoading">
       <button
@@ -64,6 +85,7 @@
             referrerpolicy="no-referrer"
             @error="hideLogo(site.name)"
           />
+          <website-artwork v-else-if="!appOnly" :url="site.url">{{ site.name[0] }}</website-artwork>
           <span v-else>{{ site.name[0] }}</span>
         </span>
         <span class="site-picker-copy">
@@ -88,10 +110,12 @@
 <script>
 import AppIcon from './AppIcon.vue';
 import StoreArtwork from './StoreArtwork.vue';
+import WebsiteArtwork from './WebsiteArtwork.vue';
 import { lookupAppStoreApp, searchAppStore } from '../services/app-store.js';
 import { parseAppStoreUrl } from '../utils/app-store-url.js';
+import { safeUrl } from '../utils/ledger.js';
 export default {
-  components: { AppIcon, StoreArtwork },
+  components: { AppIcon, StoreArtwork, WebsiteArtwork },
   props: {
     sites: { type: Array, default: () => [] },
     appOnly: Boolean,
@@ -101,7 +125,10 @@ export default {
   },
   emits: ['close', 'select', 'manual'],
   data() {
-    return { query: this.initialQuery, failedLogos: [], storeResults: null, storeLoading: false, storeError: '', searchVersion: 0 };
+    return {
+      query: this.initialQuery, failedLogos: [], storeResults: null, storeLoading: false,
+      storeError: '', searchVersion: 0, showWebUrl: false, webUrl: '',
+    };
   },
   watch: {
     query() {
@@ -112,6 +139,18 @@ export default {
     },
   },
   computed: {
+    webSearchUrl() {
+      if (this.appOnly || !this.query.trim()) return '';
+      const url = new URL('https://www.google.com/search');
+      url.searchParams.set('q', this.query.trim() + ' 公式');
+      return url.href;
+    },
+    webCandidate() {
+      const address = safeUrl(this.webUrl);
+      if (this.appOnly || !address || address.length > 2048) return null;
+      const url = new URL(address);
+      return { name: this.query.trim() || url.hostname, url: address, host: url.host };
+    },
     emptyMessage() {
       if (this.iconOnly) return this.storeResults ? '一致する候補はありません。別の名前で検索してください。' : 'App Storeでアプリ名を検索してください。';
       return this.appOnly && !this.storeResults

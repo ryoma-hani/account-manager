@@ -1476,6 +1476,14 @@ dialog::backdrop {
 .site-picker-store-search {
   margin-top: 8px;
 }
+.site-picker-web-url {
+  margin-top: 12px;
+}
+.site-picker-url-choice {
+  margin-top: 8px;
+  background: #f4f8f5;
+  border-radius: 8px;
+}
 .site-picker-list {
   flex: 1 1 auto;
   min-height: 120px;
