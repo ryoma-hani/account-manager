@@ -36,6 +36,16 @@ alter table public.accounts
   );
 
 alter table public.accounts
+  add column if not exists app_store_icon_url text not null default ''
+  constraint accounts_app_store_icon_url_check check (
+    app_store_icon_url = '' or (
+      app_store_url <> ''
+      and char_length(app_store_icon_url) <= 2048
+      and app_store_icon_url ~ '^https://is[0-9]+-ssl[.]mzstatic[.]com/image/thumb/[^?#]+$'
+    )
+  );
+
+alter table public.accounts
   add column if not exists uses_social_login boolean,
   add column if not exists social_login_account_id uuid;
 create unique index if not exists accounts_owner_id_idx on public.accounts (user_id, id);

@@ -21,7 +21,8 @@ import {
   suggestSitePurposeType,
 } from '../js/config/site-catalog.js';
 import { storageLinks } from '../js/config/storage-links.js';
-import { lookupAppStoreName, readAppStoreDraft } from '../js/utils/app-store-draft.js';
+import { readAppStoreDraft } from '../js/utils/app-store-draft.js';
+import { lookupAppStoreApp, searchAppStore } from '../js/services/app-store.js';
 import { iphoneAppStoreLink, verifiedMobileAppLink } from '../js/config/mobile-app-links.js';
 import { displayTwoFactor, parseTwoFactor, emailTwoFactorMethod, twoFactorEmailMaxLength } from '../js/utils/two-factor.js';
 
@@ -97,14 +98,35 @@ test('候補外の掲載名を公開IDと国コードで取得し、別IDや通�
       ],
     }),
   }));
-  assert.equal(await lookupAppStoreName(draft), 'Example App');
+  assert.equal((await lookupAppStoreApp(draft)).name, 'Example App');
   const [url, options] = fetch.mock.calls[0].arguments;
   assert.equal(url.href, 'https://itunes.apple.com/lookup?id=123&country=us&entity=software');
   assert.equal(options.credentials, 'omit');
   assert.equal(options.referrerPolicy, 'no-referrer');
-  assert.equal(await lookupAppStoreName({ ...draft, id: '789' }), '');
+  assert.equal(await lookupAppStoreApp({ ...draft, id: '789' }), null);
   fetch.mock.mockImplementation(async () => { throw new Error('offline'); });
-  assert.equal(await lookupAppStoreName(draft), '');
+  assert.equal(await lookupAppStoreApp(draft), null);
+});
+
+test('アプリ名検索は正規の掲載URLとAppleのアイコンだけを取り込む', async (t) => {
+  const iconUrl = 'https://is1-ssl.mzstatic.com/image/thumb/Purple/app.png/100x100bb.jpg';
+  const fetch = t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true,
+    json: async () => ({ results: [
+      { kind: 'software', trackId: 123, trackName: '架空アプリ', artistName: '提供元', artworkUrl100: iconUrl },
+      { kind: 'software', trackId: 456, trackName: '別のアプリ', artworkUrl100: 'https://example.com/track.png' },
+      { kind: 'song', trackId: 789, trackName: '対象外' },
+    ] }),
+  }));
+  const results = await searchAppStore('架空アプリ');
+  assert.deepEqual(results.map((result) => result.iconUrl), [iconUrl, '']);
+  assert.equal(results[0].developer, '提供元');
+  assert.equal(results[0].appStoreUrl, 'https://apps.apple.com/jp/app/id123');
+  assert.equal(fetch.mock.calls[0].arguments[0].searchParams.get('term'), '架空アプリ');
+  assert.equal(accountPayload({ app_store_url: results[0].appStoreUrl, app_store_icon_url: iconUrl }).app_store_icon_url, iconUrl);
+  assert.equal(accountPayload({ app_store_icon_url: iconUrl }).app_store_icon_url, '');
+  fetch.mock.mockImplementation(async () => ({ ok: false }));
+  await assert.rejects(searchAppStore('架空アプリ'));
 });
 
 test('90日まではOK、91日から要点検。時差のある環境でも日付だけで比較する', () => {

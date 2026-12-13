@@ -14,3 +14,15 @@ export function parseAppStoreUrl(value) {
   const { country = 'jp', id } = match.groups;
   return { country, id, url: `https://apps.apple.com/${country}/app/id${id}` };
 }
+
+export function safeAppStoreIconUrl(value) {
+  if (typeof value !== 'string' || value.length > 2048) return '';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && /^is[0-9]+-ssl\.mzstatic\.com$/.test(url.hostname) &&
+      !url.port && !url.username && !url.password && !url.search && !url.hash &&
+      url.pathname.startsWith('/image/thumb/') ? url.href : '';
+  } catch {
+    return '';
+  }
+}

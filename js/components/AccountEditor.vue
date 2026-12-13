@@ -29,6 +29,9 @@
         </p>
         <fieldset :disabled="saving">
           <legend>基本情報</legend>
+          <span v-if="appStoreIconUrl" class="service-avatar editor-store-artwork" aria-hidden="true">
+            <store-artwork :src="appStoreIconUrl">{{ form.service_name.slice(0, 1) }}</store-artwork>
+          </span>
           <div class="form-grid">
             <label class="field field-wide" for="service-name"
               ><span>サービス名 <span class="required-label">必須</span></span
@@ -340,6 +343,8 @@
 </template>
 <script>
 import AppIcon from './AppIcon.vue';
+import StoreArtwork from './StoreArtwork.vue';
+import { parseAppStoreUrl } from '../utils/app-store-url.js';
 import {
   blankAccount,
   isSocialLoginAccount,
@@ -366,7 +371,7 @@ const authenticatorApps = [
 ];
 
 export default {
-  components: { AppIcon },
+  components: { AppIcon, StoreArtwork },
   props: {
     account: Object,
     accounts: { type: Array, required: true },
@@ -416,6 +421,12 @@ export default {
     };
   },
   computed: {
+    appStoreIconUrl() {
+      const source = this.initialValues ?? this.account;
+      const original = parseAppStoreUrl(source?.app_store_url);
+      const current = parseAppStoreUrl(this.form.app_store_url);
+      return original && original.id === current?.id ? this.form.app_store_icon_url : '';
+    },
     addingWeb() {
       return this.account?.is_app_only && !this.form.is_app_only;
     },
@@ -498,6 +509,7 @@ export default {
       this.validation = validateAccount(this.form, this.today, this.account);
       const value = {
         ...this.form,
+        app_store_icon_url: this.appStoreIconUrl,
         category: this.selectedCategory,
         purpose_type: this.selectedPurposeType,
       };

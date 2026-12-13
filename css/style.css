@@ -865,6 +865,16 @@ button.summary-card:hover {
   font-weight: 650;
   flex: 0 0 auto;
 }
+.editor-store-artwork {
+  margin-bottom: 10px;
+}
+.service-avatar .store-artwork,
+.site-picker-mark .store-artwork {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
 .service-copy {
   min-width: 0;
   overflow: hidden;
@@ -1455,6 +1465,9 @@ dialog::backdrop {
   margin: 10px 0 0;
   color: #8a9990;
   font-size: 11px;
+}
+.site-picker-store-search {
+  margin-top: 8px;
 }
 .site-picker-list {
   flex: 1 1 auto;

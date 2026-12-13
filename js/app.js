@@ -19,18 +19,20 @@ try {
     { demoAccounts },
     { popularSites, popularApps, suggestSiteCategory, suggestSitePurposeType },
     { readExtensionDraft },
-    { readAppStoreDraft, lookupAppStoreName },
+    { readAppStoreDraft },
+    { lookupAppStoreApp },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=15'),
+    import('./sfc-loader.js?v=16'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=12'),
+    import('./services/accounts.js?v=13'),
     import('./services/supabase.js'),
-    import('./utils/ledger.js?v=11'),
+    import('./utils/ledger.js?v=12'),
     import('./config/options.js?v=5'),
-    import('./services/demo.js?v=13'),
+    import('./services/demo.js?v=14'),
     import('./config/site-catalog.js?v=6'),
     import('./utils/extension-draft.js?v=5'),
-    import('./utils/app-store-draft.js?v=3'),
+    import('./utils/app-store-draft.js?v=4'),
+    import('./services/app-store.js'),
   ]);
   let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();
   let pendingAppStoreDraft = null;
@@ -278,7 +280,8 @@ try {
         if (this.view === 'apps') {
           this.openNewAccount({
             service_name: site.name,
-            app_store_url: site.appStoreId ? `https://apps.apple.com/jp/app/id${site.appStoreId}` : '',
+            app_store_url: site.appStoreUrl || (site.appStoreId ? `https://apps.apple.com/jp/app/id${site.appStoreId}` : ''),
+            app_store_icon_url: site.iconUrl || '',
             is_app_only: true,
             has_mobile_app: true,
           });
@@ -321,7 +324,8 @@ try {
         }
         const shareGeneration = appStoreShareGeneration;
         const workspaceGeneration = dataGeneration;
-        const name = draft.site?.name || await lookupAppStoreName(draft);
+        const listing = await lookupAppStoreApp(draft);
+        const name = draft.site?.name || listing?.name || '';
         if (shareGeneration !== appStoreShareGeneration || workspaceGeneration !== dataGeneration ||
             (!this.workspaceReady && !this.isDemo)) return;
         if (this.editorOpen || this.sitePickerOpen || this.deleteTarget || this.saving) {
@@ -332,6 +336,7 @@ try {
         this.openNewAccount({
           service_name: name,
           app_store_url: draft.url,
+          app_store_icon_url: listing?.iconUrl || '',
           is_app_only: true,
           has_mobile_app: true,
         });

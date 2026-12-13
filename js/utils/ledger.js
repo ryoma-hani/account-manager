@@ -1,4 +1,4 @@
-import { parseAppStoreUrl } from './app-store-url.js';
+import { parseAppStoreUrl, safeAppStoreIconUrl } from './app-store-url.js?v=2';
 
 const dayMs = 86400000;
 
@@ -80,6 +80,7 @@ export function blankAccount() {
     service_name: '',
     login_url: '',
     app_store_url: '',
+    app_store_icon_url: '',
     has_mobile_app: false,
     is_app_only: false,
     login_id: '',
@@ -112,6 +113,7 @@ export function accountPayload(account) {
     ? account.social_login_account_id : null;
   payload.last_reviewed_on = payload.last_reviewed_on || null;
   payload.app_store_url = parseAppStoreUrl(payload.app_store_url)?.url ?? '';
+  payload.app_store_icon_url = payload.app_store_url ? safeAppStoreIconUrl(payload.app_store_icon_url) : '';
   return payload;
 }
 
@@ -184,6 +186,7 @@ export function filterAccounts(accounts, filters, today = todayString()) {
     delete searchableAccount.social_login_account_id;
     delete searchableAccount.storage_item;
     delete searchableAccount.has_mobile_app;
+    delete searchableAccount.app_store_icon_url;
     delete searchableAccount.is_app_only;
     const text = Object.values(searchableAccount)
       .join(' ')

@@ -1,5 +1,5 @@
-import { safeUrl } from '../utils/ledger.js?v=11';
-import { parseAppStoreUrl } from '../utils/app-store-url.js';
+import { safeUrl } from '../utils/ledger.js?v=12';
+import { parseAppStoreUrl } from '../utils/app-store-url.js?v=2';
 
 // 実機で起動を確認した公式HTTPSリンクだけを、OS別に登録します。
 // 形式: { '正規のサービス名': { ios: 'https://…', android: 'https://…' } }

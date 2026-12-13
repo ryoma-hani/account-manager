@@ -1,14 +1,18 @@
-import * as ledger from './utils/ledger.js?v=11';
+import * as ledger from './utils/ledger.js?v=12';
+import * as appStore from './services/app-store.js';
+import * as appStoreUrl from './utils/app-store-url.js?v=2';
 import * as optionsConfig from './config/options.js?v=5';
 import * as twoFactor from './utils/two-factor.js';
 import * as storageLinksConfig from './config/storage-links.js?v=2';
-import * as mobileAppLinks from './config/mobile-app-links.js?v=7';
+import * as mobileAppLinks from './config/mobile-app-links.js?v=8';
 import * as auth from './services/auth.js?v=2';
 
 const base = new URL('../', import.meta.url);
 const moduleCache = Object.assign(Object.create(null), {
   vue: window.Vue,
   [new URL('./utils/ledger.js', import.meta.url).href]: ledger,
+  [new URL('./utils/app-store-url.js', import.meta.url).href]: appStoreUrl,
+  [new URL('./services/app-store.js', import.meta.url).href]: appStore,
   [new URL('./utils/two-factor.js', import.meta.url).href]: twoFactor,
   [new URL('./config/options.js', import.meta.url).href]: optionsConfig,
   [new URL('./config/storage-links.js', import.meta.url).href]:
