@@ -1190,6 +1190,13 @@ button.summary-card:hover {
 .toast .icon-button {
   margin-left: 8px;
 }
+.screen-load-error {
+  width: max-content;
+  flex-wrap: wrap;
+}
+.screen-load-error p {
+  margin: 0;
+}
 .boot-status {
   padding: 80px 25px;
   text-align: center;

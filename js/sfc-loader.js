@@ -29,7 +29,11 @@ const options = {
       .href;
   },
   async getFile(url) {
-    const response = await fetch(url, { cache: 'no-cache' });
+    // 一時的な通信失敗で、開いている画面を作り直さずに済むよう一度取得し直す。
+    let response = await fetch(url, { cache: 'no-cache' }).catch(() => null);
+    if (!response || response.status >= 500) {
+      response = await fetch(url, { cache: 'reload' });
+    }
     if (!response.ok)
       throw new Error(
         `コンポーネントを取得できませんでした: ${response.status} ${url}`,

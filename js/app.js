@@ -22,7 +22,7 @@ try {
     { readAppStoreDraft },
     { lookupAppStoreApp },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=17'),
+    import('./sfc-loader.js?v=18'),
     import('./services/auth.js?v=2'),
     import('./services/accounts.js?v=13'),
     import('./services/supabase.js'),
@@ -37,13 +37,17 @@ try {
   let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();
   let pendingAppStoreDraft = null;
   let appStoreShareGeneration = 0;
-  const { createApp, defineAsyncComponent } = window.Vue;
+  const { createApp, defineAsyncComponent, ref } = window.Vue;
   const component = (path) => defineAsyncComponent(() => loadSfc(path));
+  const screenLoadError = ref(false);
   let noticeTimer;
   let dataGeneration = 0;
   let authGeneration = 0;
   let unsubscribe;
   const app = createApp({
+    setup() {
+      return { screenLoadError, reloadPage: () => window.location.reload() };
+    },
     components: {
       HomePage: component('js/pages/Home.vue'),
       PhoneLinesPage: component('js/pages/PhoneLines.vue'),
@@ -543,10 +547,7 @@ try {
   });
   app.config.errorHandler = (error) => {
     console.error(error);
-    const status = document.getElementById('boot-status');
-    status.hidden = false;
-    status.textContent =
-      '画面を読み込めませんでした。通信環境を確認し、再読み込みしてください。';
+    screenLoadError.value = true;
   };
   app.mount('#app');
   document.getElementById('boot-status').hidden = true;

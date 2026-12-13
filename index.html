@@ -10,7 +10,7 @@
     />
     <title>アカウント台帳</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./css/style.css?v=26" />
+    <link rel="stylesheet" href="./css/style.css?v=27" />
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/vue@3.5.44/dist/vue.global.prod.js"
@@ -23,7 +23,7 @@
       defer
       src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"
     ></script>
-    <script type="module" src="./js/app.js?v=23"></script>
+    <script type="module" src="./js/app.js?v=24"></script>
   </head>
   <body>
     <div id="boot-status" class="boot-status" role="status">
@@ -31,6 +31,11 @@
     </div>
     <noscript>このアプリを使うにはJavaScriptを有効にしてください。</noscript>
     <div id="app" v-cloak>
+      <div v-if="screenLoadError" class="toast toast-error toast-centered screen-load-error" role="alert">
+        <p>画面の一部を表示できませんでした。</p>
+        <button class="text-button" type="button" @click="reloadPage">再読み込み</button>
+        <button class="text-button" type="button" @click="screenLoadError = false">閉じる</button>
+      </div>
       <app-notice
         v-if="notice"
         :class="{ 'toast-centered': !sidebarOpen }"
