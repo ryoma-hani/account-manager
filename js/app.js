@@ -22,7 +22,7 @@ try {
     { readAppStoreDraft },
     { lookupAppStoreApp },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=16'),
+    import('./sfc-loader.js?v=17'),
     import('./services/auth.js?v=2'),
     import('./services/accounts.js?v=13'),
     import('./services/supabase.js'),
@@ -32,7 +32,7 @@ try {
     import('./config/site-catalog.js?v=6'),
     import('./utils/extension-draft.js?v=5'),
     import('./utils/app-store-draft.js?v=4'),
-    import('./services/app-store.js'),
+    import('./services/app-store.js?v=2'),
   ]);
   let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();
   let pendingAppStoreDraft = null;

@@ -51,3 +51,32 @@ export async function lookupAppStoreApp({ id, country }) {
     return null;
   }
 }
+
+export async function lookupAppStoreIcons(urls) {
+  const idsByCountry = new Map();
+  for (const url of urls) {
+    const listing = parseAppStoreUrl(url);
+    if (!listing) continue;
+    if (!idsByCountry.has(listing.country)) idsByCountry.set(listing.country, new Set());
+    idsByCountry.get(listing.country).add(listing.id);
+  }
+
+  const requests = [];
+  for (const [country, ids] of idsByCountry) {
+    const appIds = [...ids];
+    for (let start = 0; start < appIds.length; start += 25) {
+      const batch = appIds.slice(start, start + 25);
+      requests.push(fetchListings('/lookup', { id: batch.join(','), country }).then((results) =>
+        results.map((result) => listingFromResult(result, country))
+          .filter((listing) => listing?.iconUrl && ids.has(listing.appStoreId)),
+      ));
+    }
+  }
+
+  const icons = new Map();
+  for (const result of await Promise.allSettled(requests)) {
+    if (result.status !== 'fulfilled') continue;
+    for (const { appStoreUrl, iconUrl } of result.value) icons.set(appStoreUrl, iconUrl);
+  }
+  return icons;
+}

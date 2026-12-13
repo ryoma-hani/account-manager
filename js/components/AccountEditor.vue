@@ -76,6 +76,11 @@
               />
               <small class="field-note">iPhoneの一覧に「App Storeで見る」を表示します。インストール済みなら、App Storeで「開く」を押せます。</small>
             </label>
+            <div v-if="account && form.has_mobile_app" class="field field-wide">
+              <button type="button" class="button button-secondary" @click="storePickerOpen = true">
+                App Storeでアイコンを探す
+              </button>
+            </div>
             <button v-if="account && !account.is_app_only && !form.is_app_only && !form.login_url"
               type="button" class="button button-secondary field-wide"
               @click="form.is_app_only = true; form.has_mobile_app = true">「アプリのみ」で管理する</button>
@@ -340,10 +345,20 @@
       </footer>
     </form>
   </dialog>
+  <site-picker
+    v-if="storePickerOpen"
+    app-only
+    icon-only
+    :initial-query="form.service_name"
+    :initial-store-url="form.app_store_url"
+    @close="storePickerOpen = false"
+    @select="selectStoreArtwork"
+  />
 </template>
 <script>
 import AppIcon from './AppIcon.vue';
 import StoreArtwork from './StoreArtwork.vue';
+import SitePicker from './SitePicker.vue';
 import { parseAppStoreUrl } from '../utils/app-store-url.js';
 import {
   blankAccount,
@@ -371,7 +386,7 @@ const authenticatorApps = [
 ];
 
 export default {
-  components: { AppIcon, StoreArtwork },
+  components: { AppIcon, StoreArtwork, SitePicker },
   props: {
     account: Object,
     accounts: { type: Array, required: true },
@@ -395,6 +410,8 @@ export default {
     );
     const knownApp = authenticatorApps.includes(parsed.appName);
     return {
+      storePickerOpen: false,
+      iconAppId: parseAppStoreUrl((this.initialValues ?? this.account)?.app_store_url)?.id,
       form: {
         ...blankAccount(),
         ...(this.account ?? {}),
@@ -422,10 +439,8 @@ export default {
   },
   computed: {
     appStoreIconUrl() {
-      const source = this.initialValues ?? this.account;
-      const original = parseAppStoreUrl(source?.app_store_url);
       const current = parseAppStoreUrl(this.form.app_store_url);
-      return original && original.id === current?.id ? this.form.app_store_icon_url : '';
+      return current && this.iconAppId === current.id ? this.form.app_store_icon_url : '';
     },
     addingWeb() {
       return this.account?.is_app_only && !this.form.is_app_only;
@@ -503,6 +518,12 @@ export default {
         )
           this.close();
       }
+    },
+    selectStoreArtwork(listing) {
+      this.form.app_store_url = listing.appStoreUrl;
+      this.form.app_store_icon_url = listing.iconUrl;
+      this.iconAppId = listing.appStoreId;
+      this.storePickerOpen = false;
     },
     submit() {
       if (this.saving) return;

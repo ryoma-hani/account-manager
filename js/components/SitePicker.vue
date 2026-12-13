@@ -8,8 +8,8 @@
   >
     <header class="site-picker-header">
       <div>
-        <span class="eyebrow">{{ appOnly ? 'アプリのみ' : 'ログイン情報を追加' }}</span>
-        <h2 id="site-picker-title">{{ appOnly ? 'アプリを選ぶ' : 'サービスを選ぶ' }}</h2>
+        <span class="eyebrow">{{ iconOnly ? 'App Store' : appOnly ? 'アプリのみ' : 'ログイン情報を追加' }}</span>
+        <h2 id="site-picker-title">{{ iconOnly ? 'アイコンを設定するアプリを選ぶ' : appOnly ? 'アプリを選ぶ' : 'サービスを選ぶ' }}</h2>
       </div>
       <button class="icon-button" aria-label="閉じる" @click="$emit('close')">
         <app-icon name="close" />
@@ -22,7 +22,7 @@
           id="site-picker-search"
           ref="search"
           v-model="query"
-          @keydown.enter.prevent="findInAppStore"
+          @keydown.enter.prevent="findInAppStore()"
           type="search"
           :aria-label="appOnly ? 'アプリを検索' : 'Webサイト・アプリを検索'"
           :placeholder="appOnly ? 'アプリを検索' : 'Webサイト・アプリを検索'"
@@ -30,9 +30,10 @@
           maxlength="200"
         />
       </label>
-      <p>{{ appOnly ? 'アプリ名と、該当するカテゴリ・用途種別の候補が入力されます。' : '選ぶとサービス名・ログインURL・カテゴリの候補が入力されます。' }}</p>
+      <p v-if="iconOnly">選んだアプリの掲載URLとアイコンを設定します。</p>
+      <p v-else>{{ appOnly ? 'アプリ名と、該当するカテゴリ・用途種別の候補が入力されます。' : '選ぶとサービス名・ログインURL・カテゴリの候補が入力されます。' }}</p>
       <button v-if="appOnly && query.trim()" class="button button-secondary site-picker-store-search"
-        type="button" :disabled="storeLoading" @click="findInAppStore">
+        type="button" :disabled="storeLoading" @click="findInAppStore()">
         {{ storeLoading ? 'App Storeを検索中…' : 'App Storeで検索' }}
       </button>
     </div>
@@ -42,6 +43,7 @@
         :key="site.appStoreUrl || site.name"
         class="site-picker-item"
         type="button"
+        :disabled="iconOnly && !site.iconUrl"
         @click="$emit('select', site)"
       >
         <span
@@ -72,10 +74,10 @@
       </button>
       <p v-if="storeError" class="site-picker-empty" role="status">{{ storeError }}</p>
       <p v-else-if="!storeLoading && !(storeResults ?? filteredSites).length" class="site-picker-empty" role="status">
-        {{ appOnly && !storeResults ? '候補にないアプリは、App Storeで検索できます。' : '一致する候補はありません。「その他」から入力できます。' }}
+        {{ emptyMessage }}
       </p>
     </div>
-    <footer class="site-picker-footer">
+    <footer v-if="!iconOnly" class="site-picker-footer">
       <span>一覧にないサービスは手入力できます。</span>
       <button class="button button-secondary" type="button" @click="manualEntry">
         その他（自分で入力）
@@ -86,16 +88,20 @@
 <script>
 import AppIcon from './AppIcon.vue';
 import StoreArtwork from './StoreArtwork.vue';
-import { searchAppStore } from '../services/app-store.js';
+import { lookupAppStoreApp, searchAppStore } from '../services/app-store.js';
+import { parseAppStoreUrl } from '../utils/app-store-url.js';
 export default {
   components: { AppIcon, StoreArtwork },
   props: {
-    sites: { type: Array, required: true },
+    sites: { type: Array, default: () => [] },
     appOnly: Boolean,
+    iconOnly: Boolean,
+    initialQuery: { type: String, default: '' },
+    initialStoreUrl: { type: String, default: '' },
   },
   emits: ['close', 'select', 'manual'],
   data() {
-    return { query: '', failedLogos: [], storeResults: null, storeLoading: false, storeError: '', searchVersion: 0 };
+    return { query: this.initialQuery, failedLogos: [], storeResults: null, storeLoading: false, storeError: '', searchVersion: 0 };
   },
   watch: {
     query() {
@@ -106,6 +112,12 @@ export default {
     },
   },
   computed: {
+    emptyMessage() {
+      if (this.iconOnly) return this.storeResults ? '一致する候補はありません。別の名前で検索してください。' : 'App Storeでアプリ名を検索してください。';
+      return this.appOnly && !this.storeResults
+        ? '候補にないアプリは、App Storeで検索できます。'
+        : '一致する候補はありません。「その他」から入力できます。';
+    },
     sitesWithHosts() {
       return this.sites.map((site) => ({
         ...site,
@@ -125,24 +137,33 @@ export default {
   mounted() {
     this.$refs.dialog.showModal();
     this.$nextTick(() => this.$refs.search?.focus());
+    const listing = parseAppStoreUrl(this.initialStoreUrl);
+    if (listing) this.findInAppStore(listing);
   },
   beforeUnmount() {
     this.searchVersion++;
     this.$refs.dialog?.close();
   },
   methods: {
-    async findInAppStore() {
+    async findInAppStore(listing = null) {
       const term = this.query.trim();
-      if (!this.appOnly || !term || this.storeLoading) return;
+      if (!this.appOnly || (!term && !listing) || this.storeLoading) return;
       const version = ++this.searchVersion;
       this.storeLoading = true;
       this.storeError = '';
       try {
-        const results = await searchAppStore(term);
-        if (version === this.searchVersion) this.storeResults = results;
+        const results = listing
+          ? [await lookupAppStoreApp(listing)].filter(Boolean)
+          : await searchAppStore(term);
+        if (version !== this.searchVersion) return;
+        this.storeResults = results;
+        if (this.iconOnly && !results.some((app) => app.iconUrl))
+          this.storeError = 'アイコンを取得できませんでした。別の名前でApp Storeを検索できます。';
       } catch {
         if (version === this.searchVersion) {
-          this.storeError = 'App Storeの検索に失敗しました。再試行するか、「その他」から入力してください。';
+          this.storeError = this.iconOnly
+            ? 'App Storeの検索に失敗しました。もう一度検索してください。'
+            : 'App Storeの検索に失敗しました。再試行するか、「その他」から入力してください。';
         }
       } finally {
         if (version === this.searchVersion) this.storeLoading = false;

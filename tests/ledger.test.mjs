@@ -22,7 +22,7 @@ import {
 } from '../js/config/site-catalog.js';
 import { storageLinks } from '../js/config/storage-links.js';
 import { readAppStoreDraft } from '../js/utils/app-store-draft.js';
-import { lookupAppStoreApp, searchAppStore } from '../js/services/app-store.js';
+import { lookupAppStoreApp, lookupAppStoreIcons, searchAppStore } from '../js/services/app-store.js';
 import { iphoneAppStoreLink, verifiedMobileAppLink } from '../js/config/mobile-app-links.js';
 import { displayTwoFactor, parseTwoFactor, emailTwoFactorMethod, twoFactorEmailMaxLength } from '../js/utils/two-factor.js';
 
@@ -127,6 +127,22 @@ test('アプリ名検索は正規の掲載URLとAppleのアイコンだけを取
   assert.equal(accountPayload({ app_store_icon_url: iconUrl }).app_store_icon_url, '');
   fetch.mock.mockImplementation(async () => ({ ok: false }));
   await assert.rejects(searchAppStore('架空アプリ'));
+});
+
+test('登録済みアプリのアイコンは国と公開IDでまとめて照合する', async (t) => {
+  const icon = 'https://is1-ssl.mzstatic.com/image/thumb/Purple/app.jpg';
+  const fetch = t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url.searchParams.get('country') === 'us') throw new Error('offline');
+    return { ok: true, json: async () => ({ results: [
+      { kind: 'software', trackId: 123, trackName: '例', artworkUrl100: icon },
+      { kind: 'software', trackId: 999, trackName: '照合外', artworkUrl100: icon },
+    ] }) };
+  });
+  const jp = 'https://apps.apple.com/jp/app/id123';
+  const icons = await lookupAppStoreIcons([jp, jp, 'https://apps.apple.com/jp/app/id456',
+    'https://apps.apple.com/us/app/id123', 'https://example.com/app/id999']);
+  assert.deepEqual([...icons], [[jp, icon]]);
+  assert.deepEqual(fetch.mock.calls.map((call) => call.arguments[0].searchParams.get('id')), ['123,456', '123']);
 });
 
 test('90日まではOK、91日から要点検。時差のある環境でも日付だけで比較する', () => {

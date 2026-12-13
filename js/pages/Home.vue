@@ -272,7 +272,7 @@
                 <tr v-for="(account, index) in visibleAccounts" :key="account.id">
                   <td class="service-cell">
                     <span class="service-avatar" :class="avatarColor(account)" aria-hidden="true">
-                      <store-artwork :src="account.app_store_icon_url">{{ account.service_name.slice(0, 1).toUpperCase() }}</store-artwork>
+                      <store-artwork :src="account.app_store_icon_url || appStoreIcons.get(account.app_store_url)">{{ account.service_name.slice(0, 1).toUpperCase() }}</store-artwork>
                     </span>
                     <div class="service-copy">
                       <button
@@ -465,6 +465,7 @@
 <script>
 import AppIcon from '../components/AppIcon.vue';
 import StoreArtwork from '../components/StoreArtwork.vue';
+import { lookupAppStoreIcons } from '../services/app-store.js';
 import { iphoneAppStoreLink, verifiedMobileAppLink } from '../config/mobile-app-links.js';
 import { storageLinks } from '../config/storage-links.js';
 import { displayTwoFactor } from '../utils/two-factor.js';
@@ -509,6 +510,7 @@ export default {
     tableResizeObserver: null,
     canScrollLeft: false,
     canScrollRight: false,
+    appStoreIcons: new Map(),
   }),
   computed: {
     unavailable() {
@@ -572,6 +574,19 @@ export default {
     },
   },
   watch: {
+    accounts: {
+      immediate: true,
+      async handler(accounts) {
+        const urls = new Set(accounts
+          .filter((account) => account.has_mobile_app && account.app_store_url && !account.app_store_icon_url)
+          .map((account) => account.app_store_url));
+        const pending = [...urls].filter((url) => !this.appStoreIcons.has(url));
+        for (const url of pending) this.appStoreIcons.set(url, '');
+        if (!pending.length) return;
+        const icons = await lookupAppStoreIcons(pending);
+        for (const [url, icon] of icons) this.appStoreIcons.set(url, icon);
+      },
+    },
     options(options) {
       if (this.filters.storage && !options.storage_location.includes(this.filters.storage))
         this.filters.storage = null;
