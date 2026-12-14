@@ -263,7 +263,11 @@
         <fieldset :disabled="saving">
           <legend>用途</legend>
           <div class="form-grid">
-            <label class="field" for="account-purpose-type">
+            <label v-if="form.is_app_only" class="field" for="account-purpose-type">
+              <span>用途種別</span>
+              <input id="account-purpose-type" :value="selectedPurposeType" readonly />
+            </label>
+            <label v-else class="field" for="account-purpose-type">
               <span id="account-purpose-type-label">用途種別</span>
               <select
                 id="account-purpose-type"
@@ -272,7 +276,7 @@
                 :aria-describedby="suggestedPurposeType ? 'account-purpose-suggestion' : null"
               >
                 <option value="">未設定</option>
-                <option v-for="value in choices('purpose_type')" :key="value">{{ value }}</option>
+                <option v-for="value in purposeTypeChoices" :key="value">{{ value }}</option>
               </select>
               <small v-if="suggestedPurposeType" id="account-purpose-suggestion">
                 自動入力の候補：{{ suggestedPurposeType }}
@@ -361,6 +365,7 @@ import StoreArtwork from './StoreArtwork.vue';
 import SitePicker from './SitePicker.vue';
 import { parseAppStoreUrl } from '../utils/app-store-url.js';
 import {
+  appOnlyPurposeType,
   blankAccount,
   isSocialLoginAccount,
   todayString,
@@ -469,20 +474,30 @@ export default {
       },
     },
     suggestedPurposeType() {
-      if (this.account || this.form.purpose_type || this.purposeTypeSelected) return '';
+      if (this.form.is_app_only || (this.account && !this.addingWeb) ||
+          this.editablePurposeType || this.purposeTypeSelected) return '';
       return this.classificationSuggestion.purposeType;
+    },
+    editablePurposeType() {
+      if (this.addingWeb && !this.purposeTypeSelected && this.form.purpose_type === appOnlyPurposeType)
+        return '';
+      return this.form.purpose_type;
+    },
+    purposeTypeChoices() {
+      return choicesFor('purpose_type', this.options, this.editablePurposeType);
     },
     classificationSuggestion() {
       const initialId = parseAppStoreUrl(this.initialValues?.app_store_url)?.id;
       const currentId = parseAppStoreUrl(this.form.app_store_url)?.id;
       return this.suggestClassification(this.form, this.accounts, this.options, {
         genre: initialId && initialId === currentId ? this.appStoreGenre : '',
-        useDefaults: !this.account,
+        useDefaults: !this.account || this.addingWeb,
       });
     },
     selectedPurposeType: {
       get() {
-        return this.suggestedPurposeType || this.form.purpose_type;
+        if (this.form.is_app_only) return appOnlyPurposeType;
+        return this.suggestedPurposeType || this.editablePurposeType;
       },
       set(purposeType) {
         this.purposeTypeSelected = true;

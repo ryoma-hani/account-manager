@@ -1,4 +1,4 @@
-import { popularApps } from '../config/site-catalog.js?v=7';
+import { popularApps } from '../config/site-catalog.js?v=8';
 import { parseAppStoreUrl } from './app-store-url.js?v=2';
 
 const prefix = '#app-store=';

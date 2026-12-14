@@ -120,7 +120,7 @@
             accessFilterLabels[filters.access] ?? '利用方法'
           }}</span>
         </div>
-        <div class="toolbar-filter">
+        <div v-if="!appOnlyList" class="toolbar-filter">
           <select v-model="filters.purpose" aria-label="用途種別で絞り込み">
             <option :value="null">すべての用途種別</option>
             <option v-for="purpose in options.purpose_type" :key="purpose" :value="purpose">
@@ -398,7 +398,7 @@
                     {{ account.category || '未分類' }}
                   </td>
                   <td class="purpose-cell" data-label="用途">
-                    <span v-if="account.purpose_type" class="purpose-tag">{{ account.purpose_type }}</span>
+                    <span v-if="accountPurposeType(account)" class="purpose-tag">{{ accountPurposeType(account) }}</span>
                     <span v-else class="missing-value">未設定</span>
                     <details v-if="account.purpose_description" class="purpose-details">
                       <summary>
@@ -473,6 +473,7 @@ import { iphoneAppStoreLink, verifiedMobileAppLink } from '../config/mobile-app-
 import { storageLinks } from '../config/storage-links.js';
 import { displayTwoFactor } from '../utils/two-factor.js';
 import {
+  accountPurposeType,
   reviewStatus,
   filterAccounts,
   matchesAccessMethod,
@@ -620,6 +621,7 @@ export default {
     this.tableResizeObserver.disconnect();
   },
   methods: {
+    accountPurposeType,
     safeUrl,
     displayDate,
     setMobileLayout(layout) {

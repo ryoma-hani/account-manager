@@ -170,7 +170,7 @@ export function suggestAccountClassification(account, accounts, options, { genre
     if (account.id && account.id === saved.id) continue;
     if (!matchesService(identity, serviceIdentity(saved))) continue;
     if (saved.category?.trim()) categories.add(normalizeName(saved.category));
-    if (saved.purpose_type?.trim()) purposeTypes.add(normalizeName(saved.purpose_type));
+    if (!saved.is_app_only && saved.purpose_type?.trim()) purposeTypes.add(normalizeName(saved.purpose_type));
   }
   const nameHints = nameRules.filter(([pattern]) => pattern.test(identity.name)).map(([, hints]) => hints);
   const nameCategories = new Set(nameHints.map(([category]) => category));

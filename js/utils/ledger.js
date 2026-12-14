@@ -1,6 +1,11 @@
 import { parseAppStoreUrl, safeAppStoreIconUrl } from './app-store-url.js?v=2';
 
 const dayMs = 86400000;
+export const appOnlyPurposeType = 'アプリ';
+
+export function accountPurposeType(account) {
+  return account.is_app_only === true ? appOnlyPurposeType : account.purpose_type ?? '';
+}
 
 export function todayString(now = new Date()) {
   return [
@@ -112,6 +117,7 @@ export function accountPayload(account) {
   payload.social_login_account_id = payload.uses_social_login && account.social_login_account_id
     ? account.social_login_account_id : null;
   payload.last_reviewed_on = payload.last_reviewed_on || null;
+  payload.purpose_type = accountPurposeType(payload);
   payload.app_store_url = parseAppStoreUrl(payload.app_store_url)?.url ?? '';
   payload.app_store_icon_url = payload.app_store_url ? safeAppStoreIconUrl(payload.app_store_icon_url) : '';
   return payload;
@@ -175,7 +181,7 @@ export function filterAccounts(accounts, filters, today = todayString()) {
   const terms = query.split(/\s+/).filter(Boolean);
   return accounts.filter((account) => {
     if (filters.category && account.category !== filters.category) return false;
-    if (filters.purpose != null && (account.purpose_type ?? '') !== filters.purpose)
+    if (filters.purpose != null && accountPurposeType(account) !== filters.purpose)
       return false;
     if (filters.status && account.status !== filters.status) return false;
     const review = reviewStatus(account, today);

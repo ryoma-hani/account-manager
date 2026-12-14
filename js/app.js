@@ -22,16 +22,16 @@ try {
     { readAppStoreDraft },
     { lookupAppStoreApp },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=19'),
+    import('./sfc-loader.js?v=20'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=13'),
+    import('./services/accounts.js?v=14'),
     import('./services/supabase.js'),
-    import('./utils/ledger.js?v=12'),
+    import('./utils/ledger.js?v=13'),
     import('./config/options.js?v=5'),
-    import('./services/demo.js?v=14'),
-    import('./config/site-catalog.js?v=7'),
-    import('./utils/extension-draft.js?v=6'),
-    import('./utils/app-store-draft.js?v=5'),
+    import('./services/demo.js?v=15'),
+    import('./config/site-catalog.js?v=8'),
+    import('./utils/extension-draft.js?v=7'),
+    import('./utils/app-store-draft.js?v=6'),
     import('./services/app-store.js?v=3'),
   ]);
   let { requested: extensionDraftRequested, values: pendingExtensionDraft } = await readExtensionDraft();

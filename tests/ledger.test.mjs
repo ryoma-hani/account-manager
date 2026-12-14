@@ -11,6 +11,7 @@ import {
   validateAccount,
   blankAccount,
   accountPayload,
+  accountPurposeType,
   choicesFor,
 } from '../js/utils/ledger.js';
 import { normalizeOptions, normalizeStorageLocation, freshOptions } from '../js/config/options.js';
@@ -445,4 +446,13 @@ test('既知でないWebやアプリにも種類や過去の登録から分類�
   assert.deepEqual(suggestAccountClassification({ service_name: '未知のサービス' }, [], options),
     { category: 'その他', purposeType: '個人用' });
   assert.deepEqual(suggestAccountClassification({}, [], options), { category: '', purposeType: '' });
+});
+
+test('アプリのみの用途種別は表示と保存で固定し、Web向けの候補から除外する', () => {
+  const app = { ...account, service_name: 'Amazon', login_url: '', has_mobile_app: true, is_app_only: true, purpose_type: '家族用' };
+  assert.equal(accountPurposeType(app), 'アプリ');
+  assert.equal(accountPayload(app).purpose_type, 'アプリ');
+  assert.equal(accountPayload({ ...app, is_app_only: false }).purpose_type, '家族用');
+  const options = { category: ['買い物'], purpose_type: ['アプリ', '個人用'] };
+  assert.equal(suggestAccountClassification({ service_name: 'Amazon' }, [accountPayload(app)], options).purposeType, '個人用');
 });
