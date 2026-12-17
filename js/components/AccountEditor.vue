@@ -123,7 +123,8 @@
             </template>
           </div>
         </fieldset>
-        <details v-if="showSocialLoginServices" class="editor-social-services" open>
+        <details v-if="showSocialLoginServices" class="editor-social-services"
+          :open="socialLoginServicesOpen" @toggle="rememberSocialLoginServices">
           <summary>
             このアカウントでログインするサービス
             <span class="editor-social-count">{{ socialLoginServices.length }}件</span>
@@ -418,6 +419,18 @@ const authenticatorApps = [
   'Bitwarden',
 ];
 
+const socialLoginServicesFallback = new Map();
+
+function socialLoginServicesInitiallyOpen(key) {
+  if (!key) return true;
+  if (socialLoginServicesFallback.has(key)) return socialLoginServicesFallback.get(key);
+  try {
+    return localStorage.getItem(key) !== 'collapsed';
+  } catch {
+    return true;
+  }
+}
+
 export default {
   components: { AppIcon, StoreArtwork, SitePicker },
   props: {
@@ -437,6 +450,8 @@ export default {
     return { fieldId: (name) => `${prefix}-${name}` };
   },
   data() {
+    const socialLoginServicesKey = this.account?.id
+      ? `account-manager.social-login-services.${this.account.id}` : null;
     const { appStoreGenre, ...initialFields } = this.initialValues ?? {};
     const parsed = parseTwoFactor(
       this.account?.two_factor ?? this.initialValues?.two_factor,
@@ -448,6 +463,8 @@ export default {
     );
     const knownApp = authenticatorApps.includes(parsed.appName);
     return {
+      socialLoginServicesKey,
+      socialLoginServicesOpen: socialLoginServicesInitiallyOpen(socialLoginServicesKey),
       appStoreGenre,
       storePickerOpen: false,
       iconAppId: parseAppStoreUrl((this.initialValues ?? this.account)?.app_store_url)?.id,
@@ -567,6 +584,20 @@ export default {
   },
   methods: {
     displayDate,
+    rememberSocialLoginServices(event) {
+      const open = event.currentTarget.open;
+      if (open === this.socialLoginServicesOpen) return;
+      this.socialLoginServicesOpen = open;
+      const key = this.socialLoginServicesKey;
+      if (!key) return;
+      try {
+        if (open) localStorage.removeItem(key);
+        else localStorage.setItem(key, 'collapsed');
+        socialLoginServicesFallback.delete(key);
+      } catch {
+        socialLoginServicesFallback.set(key, open);
+      }
+    },
     accessLabel(service) {
       if (service.is_app_only) return 'アプリのみ';
       if (safeUrl(service.login_url)) return service.has_mobile_app ? 'Web＋アプリ' : 'Web';
