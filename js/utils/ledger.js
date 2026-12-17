@@ -92,6 +92,7 @@ export function blankAccount() {
     registered_email: '',
     uses_social_login: null,
     social_login_account_id: null,
+    second_social_login_account_id: null,
     storage_location: '',
     passkey_location: '',
     storage_item: '',
@@ -116,6 +117,8 @@ export function accountPayload(account) {
   payload.uses_social_login = typeof account.uses_social_login === 'boolean' ? account.uses_social_login : null;
   payload.social_login_account_id = payload.uses_social_login && account.social_login_account_id
     ? account.social_login_account_id : null;
+  payload.second_social_login_account_id = payload.social_login_account_id
+    ? account.second_social_login_account_id || null : null;
   payload.last_reviewed_on = payload.last_reviewed_on || null;
   payload.purpose_type = accountPurposeType(payload);
   payload.app_store_url = parseAppStoreUrl(payload.app_store_url)?.url ?? '';
@@ -142,13 +145,23 @@ export function isSocialLoginAccount(account) {
     socialProviderHosts.some((domain) => host === domain || host.endsWith('.' + domain));
 }
 
+export function socialLoginAccountIds(account) {
+  return account.uses_social_login === true
+    ? [account.social_login_account_id, account.second_social_login_account_id].filter(Boolean)
+    : [];
+}
+
 export function validateAccount(account, today = todayString(), previous = null) {
   if (!account.service_name.trim()) return 'サービス名を入力してください。';
   if (account.service_name.trim().length > 200)
     return 'サービス名は200文字以内で入力してください。';
   if (account.uses_social_login === true) {
-    if (!account.social_login_account_id) return 'ログインに使うアカウントを選んでください。';
-    if (account.social_login_account_id === account.id) return 'ログインに使う別のアカウントを選んでください。';
+    const first = account.social_login_account_id;
+    const second = account.second_social_login_account_id;
+    if (!first) return 'ログインに使う1つ目のアカウントを選んでください。';
+    if (socialLoginAccountIds(account).includes(account.id))
+      return 'ログインに使う別のアカウントを選んでください。';
+    if (first === second) return '2つ目には1つ目と異なるアカウントを選んでください。';
   }
   if (account.is_app_only && (!account.has_mobile_app || account.login_url))
     return 'アプリのみの登録にはスマホアプリを指定し、ログインURLは空欄にしてください。';
@@ -190,6 +203,7 @@ export function filterAccounts(accounts, filters, today = todayString()) {
     const searchableAccount = accountPayload(account);
     delete searchableAccount.uses_social_login;
     delete searchableAccount.social_login_account_id;
+    delete searchableAccount.second_social_login_account_id;
     delete searchableAccount.storage_item;
     delete searchableAccount.has_mobile_app;
     delete searchableAccount.app_store_icon_url;

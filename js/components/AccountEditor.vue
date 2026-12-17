@@ -101,19 +101,23 @@
                 <option :value="false">なし</option>
               </select>
             </label>
-            <label v-if="form.uses_social_login" class="field field-wide" for="social-login-account">
-              <span>ログインに使うアカウント</span>
-              <select id="social-login-account" v-model="form.social_login_account_id" required>
-                <option :value="null" disabled>登録済みのアカウントを選択</option>
-                <option v-if="savedSocialAccount" :value="savedSocialAccount.id" disabled>
-                  {{ savedSocialAccount.service_name }}
-                </option>
-                <option v-for="item in socialAccounts" :key="item.id" :value="item.id">
-                  {{ item.service_name }}
-                </option>
-              </select>
-              <small v-if="!socialAccounts.length" class="field-note">LINE、Apple、Yahoo! JAPAN、Facebook、X、Googleのアカウントを先に台帳に登録してください。</small>
-            </label>
+            <template v-if="form.uses_social_login">
+              <label v-for="(field, index) in socialLoginFields" :key="field.key" class="field" :for="field.key">
+                <span>{{ field.label }}</span>
+                <select :id="field.key" v-model="form[field.key]" :required="index === 0">
+                  <option :value="null" :disabled="index === 0">
+                    {{ index === 0 ? '登録済みのアカウントを選択' : '選択しない' }}
+                  </option>
+                  <option
+                    v-for="item in field.accounts"
+                    :key="item.id"
+                    :value="item.id"
+                    :disabled="item.id === field.otherId || !socialAccounts.includes(item)"
+                  >{{ item.service_name }}</option>
+                </select>
+              </label>
+              <small v-if="!socialAccounts.length" class="field-note field-wide">LINE、Apple、Yahoo! JAPAN、Facebook、X、Googleのアカウントを先に台帳に登録してください。</small>
+            </template>
           </div>
         </fieldset>
         <fieldset :disabled="saving">
@@ -456,9 +460,18 @@ export default {
         .filter((item) => item.id !== this.account?.id && isSocialLoginAccount(item))
         .sort((a, b) => a.service_name.localeCompare(b.service_name, 'ja'));
     },
-    savedSocialAccount() {
-      const savedId = this.account?.social_login_account_id;
-      return this.accounts.find((item) => item.id === savedId && !isSocialLoginAccount(item));
+    socialLoginFields() {
+      const first = 'social_login_account_id';
+      const second = 'second_social_login_account_id';
+      return [
+        { key: first, label: 'ログインに使うアカウント（1つ目）', otherId: this.form[second] },
+        { key: second, label: 'ログインに使うアカウント（2つ目・任意）', otherId: this.form[first] },
+      ].map((field) => {
+        const saved = this.accounts.find((item) => item.id === this.account?.[field.key]);
+        const accounts = saved && !this.socialAccounts.includes(saved)
+          ? [saved, ...this.socialAccounts] : this.socialAccounts;
+        return { ...field, accounts };
+      });
     },
     suggestedCategory() {
       if (this.account?.category || this.categorySelected) return '';

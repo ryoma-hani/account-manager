@@ -320,8 +320,16 @@
                       :title="account.registered_email"
                       >{{ account.registered_email }}</span
                     >
-                    <span v-if="account.uses_social_login != null" class="cell-secondary">
-                      ソーシャルログイン：{{ account.uses_social_login ? socialLabels.get(account.social_login_account_id) : 'なし' }}
+                    <div v-if="account.uses_social_login === true" class="cell-secondary social-login-summary">
+                      <span>ソーシャルログイン</span>
+                      <ul class="social-login-accounts" aria-label="ソーシャルログインに使うアカウント">
+                        <li v-for="id in socialLoginAccountIds(account)" :key="id" class="social-login-account">
+                          {{ socialLabels.get(id) || 'アカウントを確認できません' }}
+                        </li>
+                      </ul>
+                    </div>
+                    <span v-else-if="account.uses_social_login === false" class="cell-secondary">
+                      ソーシャルログイン：なし
                     </span>
                   </td>
                   <td class="url-cell" data-label="URL・アプリ">
@@ -477,6 +485,7 @@ import {
   reviewStatus,
   filterAccounts,
   matchesAccessMethod,
+  socialLoginAccountIds,
   safeUrl,
   displayDate,
   todayString,
@@ -622,6 +631,7 @@ export default {
   },
   methods: {
     accountPurposeType,
+    socialLoginAccountIds,
     safeUrl,
     displayDate,
     setMobileLayout(layout) {

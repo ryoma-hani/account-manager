@@ -63,6 +63,27 @@ begin
 end;
 $$;
 
+alter table public.accounts
+  add column if not exists second_social_login_account_id uuid;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conrelid = 'public.accounts'::regclass and conname = 'accounts_second_social_login_owner_fk') then
+    alter table public.accounts
+      add constraint accounts_second_social_login_owner_fk foreign key (user_id, second_social_login_account_id)
+        references public.accounts (user_id, id),
+      add constraint accounts_second_social_login_check check (
+        second_social_login_account_id is null or (
+          uses_social_login is true
+          and social_login_account_id is not null
+          and second_social_login_account_id is distinct from social_login_account_id
+          and second_social_login_account_id is distinct from id
+        )
+      );
+  end if;
+end;
+$$;
+
 create table if not exists public.user_settings (
   user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
   options jsonb not null default '{}'::jsonb check (jsonb_typeof(options) = 'object'),

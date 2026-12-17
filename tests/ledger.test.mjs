@@ -7,6 +7,7 @@ import {
   filterAccounts,
   matchesAccessMethod,
   isSocialLoginAccount,
+  socialLoginAccountIds,
   safeUrl,
   validateAccount,
   blankAccount,
@@ -360,12 +361,24 @@ test('ソーシャルログインの未確認・なし・ありを区別し、�
   assert.equal(accountPayload({}).uses_social_login, null);
   assert.equal(validateAccount(linked), '');
   assert.equal(accountPayload(linked).social_login_account_id, 'personal-google');
+  assert.equal(accountPayload(linked).second_social_login_account_id, null);
+  assert.deepEqual(socialLoginAccountIds(linked), ['personal-google']);
   assert.ok(validateAccount({ ...linked, social_login_account_id: null }));
   assert.ok(validateAccount({ ...linked, social_login_account_id: linked.id }));
+  const two = { ...linked, second_social_login_account_id: 'work-google' };
+  assert.equal(validateAccount(two), '');
+  assert.equal(accountPayload(two).second_social_login_account_id, 'work-google');
+  assert.deepEqual(socialLoginAccountIds(two), ['personal-google', 'work-google']);
+  assert.ok(validateAccount({ ...two, social_login_account_id: null }));
+  assert.ok(validateAccount({ ...two, second_social_login_account_id: linked.id }));
+  assert.ok(validateAccount({ ...two, second_social_login_account_id: linked.social_login_account_id }));
+  assert.deepEqual(filterAccounts([two], { search: 'work-google' }), []);
   for (const status of [false, null]) {
-    const payload = accountPayload({ ...linked, uses_social_login: status });
+    const payload = accountPayload({ ...two, uses_social_login: status });
     assert.equal(payload.uses_social_login, status);
     assert.equal(payload.social_login_account_id, null);
+    assert.equal(payload.second_social_login_account_id, null);
+    assert.deepEqual(socialLoginAccountIds(payload), []);
   }
 });
 

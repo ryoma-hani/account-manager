@@ -945,6 +945,24 @@ button.summary-card:hover {
   text-overflow: ellipsis;
   margin-top: 3px;
 }
+.social-login-summary {
+  margin-top: 6px;
+}
+.social-login-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+}
+.social-login-account {
+  max-inline-size: 100%;
+  border-radius: 5px;
+  background: #e7f1eb;
+  color: #2f5749;
+  padding: 2px 5px;
+}
 .storage-cell .missing-value {
   color: #b49c73 !important;
 }

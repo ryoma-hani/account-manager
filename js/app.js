@@ -22,13 +22,13 @@ try {
     { readAppStoreDraft },
     { lookupAppStoreApp },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=20'),
+    import('./sfc-loader.js?v=21'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=14'),
+    import('./services/accounts.js?v=15'),
     import('./services/supabase.js'),
-    import('./utils/ledger.js?v=13'),
+    import('./utils/ledger.js?v=14'),
     import('./config/options.js?v=5'),
-    import('./services/demo.js?v=15'),
+    import('./services/demo.js?v=16'),
     import('./config/site-catalog.js?v=8'),
     import('./utils/extension-draft.js?v=7'),
     import('./utils/app-store-draft.js?v=6'),
@@ -434,7 +434,7 @@ try {
         this.saving = true;
         this.deleteError = '';
         try {
-          const dependent = this.accounts.find((item) => item.social_login_account_id === target.id);
+          const dependent = this.accounts.find((item) => ledger.socialLoginAccountIds(item).includes(target.id));
           if (dependent) {
             this.deleteError = '「' + dependent.service_name + '」のログインに使われています。先に紐付けを変更してください。';
             return;

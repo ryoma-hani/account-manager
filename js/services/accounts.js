@@ -1,9 +1,14 @@
 import { supabase } from './supabase.js';
-import { accountPayload } from '../utils/ledger.js?v=13';
+import { accountPayload } from '../utils/ledger.js?v=14';
 import { normalizeOptions, normalizeStorageLocation } from '../config/options.js?v=5';
 
-const fields =
-  'id,user_id,service_name,login_url,app_store_url,app_store_icon_url,has_mobile_app,is_app_only,login_id,registered_email,uses_social_login,social_login_account_id,storage_location,storage_item,passkey_location,two_factor,category,purpose_type,purpose_description,status,last_reviewed_on,notes,created_at,updated_at';
+const fields = [
+  'id', 'user_id', 'service_name', 'login_url', 'app_store_url', 'app_store_icon_url',
+  'has_mobile_app', 'is_app_only', 'login_id', 'registered_email', 'uses_social_login',
+  'social_login_account_id', 'second_social_login_account_id', 'storage_location',
+  'storage_item', 'passkey_location', 'two_factor', 'category', 'purpose_type',
+  'purpose_description', 'status', 'last_reviewed_on', 'notes', 'created_at', 'updated_at',
+].join(',');
 
 function normalizeAccount(account) {
   return { ...account, storage_location: normalizeStorageLocation(account.storage_location) };
