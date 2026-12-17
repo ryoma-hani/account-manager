@@ -323,8 +323,15 @@
                     <div v-if="account.uses_social_login === true" class="cell-secondary social-login-summary">
                       <span>ソーシャルログイン</span>
                       <ul class="social-login-accounts" aria-label="ソーシャルログインに使うアカウント">
-                        <li v-for="id in socialLoginAccountIds(account)" :key="id" class="social-login-account">
-                          {{ socialLabels.get(id) || 'アカウントを確認できません' }}
+                        <li v-for="linked in linkedSocialAccounts(account)" :key="linked.id">
+                          <button
+                            v-if="linked.service_name"
+                            type="button"
+                            class="social-login-account"
+                            :aria-label="linked.service_name + 'の登録情報を開く'"
+                            @click="$emit('edit', linked)"
+                          >{{ linked.service_name }}</button>
+                          <span v-else>アカウントを確認できません</span>
                         </li>
                       </ul>
                     </div>
@@ -550,8 +557,8 @@ export default {
         matchesAccessMethod(account, this.filters.access),
       );
     },
-    socialLabels() {
-      return new Map(this.allAccounts.map((item) => [item.id, item.service_name]));
+    accountsById() {
+      return new Map(this.allAccounts.map((item) => [item.id, item]));
     },
     mobileAppLinks() {
       return new Map(this.accounts.map((account) => [
@@ -631,7 +638,9 @@ export default {
   },
   methods: {
     accountPurposeType,
-    socialLoginAccountIds,
+    linkedSocialAccounts(account) {
+      return socialLoginAccountIds(account).map((id) => this.accountsById.get(id) ?? { id });
+    },
     safeUrl,
     displayDate,
     setMobileLayout(layout) {

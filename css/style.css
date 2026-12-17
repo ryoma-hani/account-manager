@@ -956,12 +956,28 @@ button.summary-card:hover {
   margin: 2px 0 0;
   padding: 0;
 }
+.social-login-accounts > li {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
 .social-login-account {
   max-inline-size: 100%;
+  min-block-size: 24px;
   border-radius: 5px;
   background: #e7f1eb;
   color: #2f5749;
-  padding: 2px 5px;
+  padding: 3px 6px;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.social-login-account:hover {
+  background: #d7e9df;
+}
+.social-login-account:focus-visible {
+  outline-offset: -2px;
 }
 .storage-cell .missing-value {
   color: #b49c73 !important;
@@ -2392,6 +2408,9 @@ dialog::backdrop {
   }
   .mobile-card-layout .id-cell .cell-secondary {
     contain: inline-size;
+  }
+  .social-login-account {
+    min-block-size: 32px;
   }
   .mobile-card-layout .url-cell {
     grid-area: login-url;
