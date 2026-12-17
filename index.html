@@ -23,7 +23,7 @@
       defer
       src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"
     ></script>
-    <script type="module" src="./js/app.js?v=28"></script>
+    <script type="module" src="./js/app.js?v=29"></script>
   </head>
   <body>
     <div id="boot-status" class="boot-status" role="status">
@@ -226,6 +226,8 @@
           :accounts="accounts"
           :initial-values="editor.initialValues"
           :parent-name="editors[index - 1]?.account?.service_name"
+          :read-social-services-open="isDemo ? null : readSocialServicesOpen"
+          :write-social-services-open="isDemo ? null : writeSocialServicesOpen"
           :suggest-classification="suggestAccountClassification"
           :options="options"
           :phone-lines="phoneLines"

@@ -14,6 +14,33 @@ function normalizeAccount(account) {
   return { ...account, storage_location: normalizeStorageLocation(account.storage_location) };
 }
 
+const disclosureWrites = new Map();
+
+export async function readSocialServicesOpen(accountId, userId) {
+  await disclosureWrites.get(accountId)?.catch(() => {});
+  const { data, error } = await supabase.from('account_disclosure_preferences')
+    .select('social_services_open').eq('account_id', accountId).eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  return data?.social_services_open ?? null;
+}
+
+export async function writeSocialServicesOpen(accountId, userId, open, onlyIfMissing = false) {
+  const previous = disclosureWrites.get(accountId);
+  const write = (async () => {
+    await previous?.catch(() => {});
+    const { error } = await supabase.from('account_disclosure_preferences')
+      .upsert({ account_id: accountId, user_id: userId, social_services_open: open },
+        { onConflict: 'account_id', ignoreDuplicates: onlyIfMissing });
+    if (error) throw error;
+  })();
+  disclosureWrites.set(accountId, write);
+  try {
+    await write;
+  } finally {
+    if (disclosureWrites.get(accountId) === write) disclosureWrites.delete(accountId);
+  }
+}
+
 export async function listAccounts(userId) {
   const result = [];
   // Supabaseの1リクエストの件数上限を超える場合も一覧から漏らさない。

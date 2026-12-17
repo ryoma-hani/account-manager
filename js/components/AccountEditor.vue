@@ -123,9 +123,8 @@
             </template>
           </div>
         </fieldset>
-        <details v-if="showSocialLoginServices" class="editor-social-services"
-          :open="socialLoginServicesOpen" @toggle="rememberSocialLoginServices">
-          <summary>
+        <details v-if="showSocialLoginServices" class="editor-social-services" :open="socialLoginServicesOpen">
+          <summary @click.prevent="toggleSocialLoginServices">
             このアカウントでログインするサービス
             <span class="editor-social-count">{{ socialLoginServices.length }}件</span>
           </summary>
@@ -141,6 +140,7 @@
           </ul>
           <p v-else class="editor-social-empty">このアカウントを使うサービスは台帳に登録されていません。</p>
         </details>
+        <p v-if="socialLoginServicesError" class="form-error" role="status">{{ socialLoginServicesError }}</p>
         <fieldset :disabled="saving">
           <legend>保管先と認証</legend>
           <div class="form-grid storage-auth-grid">
@@ -438,6 +438,8 @@ export default {
     accounts: { type: Array, required: true },
     initialValues: Object,
     parentName: String,
+    readSocialServicesOpen: Function,
+    writeSocialServicesOpen: Function,
     suggestClassification: { type: Function, required: true },
     options: { type: Object, required: true },
     phoneLines: { type: Array, default: () => [] },
@@ -465,6 +467,8 @@ export default {
     return {
       socialLoginServicesKey,
       socialLoginServicesOpen: socialLoginServicesInitiallyOpen(socialLoginServicesKey),
+      socialLoginServicesRevision: 0,
+      socialLoginServicesError: '',
       appStoreGenre,
       storePickerOpen: false,
       iconAppId: parseAppStoreUrl((this.initialValues ?? this.account)?.app_store_url)?.id,
@@ -578,15 +582,40 @@ export default {
   },
   mounted() {
     this.$refs.dialog.showModal();
+    if (this.showSocialLoginServices && this.readSocialServicesOpen) this.syncSocialLoginServices();
   },
   beforeUnmount() {
+    this.socialLoginServicesRevision++;
     this.$refs.dialog?.close();
   },
   methods: {
     displayDate,
-    rememberSocialLoginServices(event) {
-      const open = event.currentTarget.open;
-      if (open === this.socialLoginServicesOpen) return;
+    async syncSocialLoginServices() {
+      const revision = this.socialLoginServicesRevision;
+      try {
+        const open = await this.readSocialServicesOpen(this.account.id);
+        if (revision !== this.socialLoginServicesRevision) return;
+        if (open !== null) this.rememberSocialLoginServices(open);
+        else if (!this.socialLoginServicesOpen)
+          await this.writeSocialServicesOpen(this.account.id, false, true);
+      } catch {
+        if (revision === this.socialLoginServicesRevision)
+          this.socialLoginServicesError = '開閉状態を同期できませんでした。';
+      }
+    },
+    async toggleSocialLoginServices() {
+      const revision = ++this.socialLoginServicesRevision;
+      const open = !this.socialLoginServicesOpen;
+      this.rememberSocialLoginServices(open);
+      this.socialLoginServicesError = '';
+      try {
+        await this.writeSocialServicesOpen?.(this.account.id, open);
+      } catch {
+        if (revision === this.socialLoginServicesRevision)
+          this.socialLoginServicesError = '開閉状態を同期できませんでした。';
+      }
+    },
+    rememberSocialLoginServices(open) {
       this.socialLoginServicesOpen = open;
       const key = this.socialLoginServicesKey;
       if (!key) return;

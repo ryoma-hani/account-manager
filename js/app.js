@@ -24,7 +24,7 @@ try {
   ] = await Promise.all([
     import('./sfc-loader.js?v=21'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=15'),
+    import('./services/accounts.js?v=16'),
     import('./services/supabase.js'),
     import('./utils/ledger.js?v=14'),
     import('./config/options.js?v=5'),
@@ -118,6 +118,12 @@ try {
     },
     methods: {
       suggestAccountClassification,
+      readSocialServicesOpen(accountId) {
+        return repository.readSocialServicesOpen(accountId, this.session.user.id);
+      },
+      writeSocialServicesOpen(accountId, open, onlyIfMissing) {
+        return repository.writeSocialServicesOpen(accountId, this.session.user.id, open, onlyIfMissing);
+      },
       async syncSession(session) {
         if (this.isDemo && !session) return;
         const generation = ++authGeneration;
