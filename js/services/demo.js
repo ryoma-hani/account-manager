@@ -26,6 +26,7 @@ export function demoAccounts() {
       '利用中',
       8,
       'Notion / 個人用',
+      { has_mobile_app: true, uses_social_login: true, social_login_account_id: 'sample-4', second_social_login_account_id: 'sample-5' },
     ],
     [
       'GitHub',
@@ -113,7 +114,7 @@ export function demoAccounts() {
       '休眠',
       null,
       'SNS / 個人用',
-      { is_app_only: true },
+      { is_app_only: true, uses_social_login: true, social_login_account_id: 'sample-5' },
     ],
   ];
   return examples.map(

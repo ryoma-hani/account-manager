@@ -28,7 +28,7 @@ try {
     import('./services/supabase.js'),
     import('./utils/ledger.js?v=14'),
     import('./config/options.js?v=5'),
-    import('./services/demo.js?v=16'),
+    import('./services/demo.js?v=17'),
     import('./config/site-catalog.js?v=8'),
     import('./utils/extension-draft.js?v=7'),
     import('./utils/app-store-draft.js?v=6'),
@@ -79,17 +79,17 @@ try {
       passwordChanged: 0,
       authError: '',
       loadError: '',
-      formError: '',
       settingsError: '',
       deleteError: '',
       notice: null,
-      editorOpen: false,
-      editorInitialValues: null,
+      editors: [],
       sitePickerOpen: false,
-      editingAccount: null,
       deleteTarget: null,
     }),
     computed: {
+      editorOpen() {
+        return this.editors.length > 0;
+      },
       siteCatalog() {
         return this.view === 'apps' ? popularApps : popularSites;
       },
@@ -192,12 +192,9 @@ try {
         this.loadError = '';
         this.settingsError = '';
         this.passwordError = '';
-        this.formError = '';
         this.deleteError = '';
-        this.editorOpen = false;
-        this.editorInitialValues = null;
+        this.editors = [];
         this.sitePickerOpen = false;
-        this.editingAccount = null;
         this.deleteTarget = null;
         this.notice = null;
       },
@@ -274,10 +271,12 @@ try {
           return;
         }
         this.sitePickerOpen = false;
-        this.editorInitialValues = null;
-        this.editingAccount = account;
-        this.formError = '';
-        this.editorOpen = true;
+        const openIndex = this.editors.findIndex((editor) => editor.account?.id === account.id);
+        if (openIndex >= 0) {
+          this.editors.splice(openIndex + 1);
+          return;
+        }
+        this.editors.push({ account, initialValues: null, error: '' });
       },
       openEditorForSite(site) {
         if (this.view === 'apps') {
@@ -349,10 +348,7 @@ try {
       },
       openNewAccount(initialValues) {
         this.sitePickerOpen = false;
-        this.editingAccount = null;
-        this.editorInitialValues = initialValues;
-        this.formError = '';
-        this.editorOpen = true;
+        this.editors = [{ account: null, initialValues, error: '' }];
       },
       openEditorManually(serviceName = '') {
         this.openEditorForSite({
@@ -364,23 +360,21 @@ try {
         this.sitePickerOpen = false;
       },
       closeEditor() {
-        if (!this.saving) {
-          this.editorOpen = false;
-          this.editorInitialValues = null;
-          this.editingAccount = null;
-        }
+        if (!this.saving) this.editors.pop();
       },
       async saveAccount(values) {
         if (this.saving) return;
-        const previous = this.editingAccount;
+        const editor = this.editors.at(-1);
+        if (!editor) return;
+        const previous = editor.account;
         const validation = ledger.validateAccount(values, undefined, previous);
         if (validation) {
-          this.formError = validation;
+          editor.error = validation;
           return;
         }
         const generation = dataGeneration;
         this.saving = true;
-        this.formError = '';
+        editor.error = '';
         try {
           const account = this.isDemo
             ? {
@@ -397,11 +391,9 @@ try {
             account,
             ...this.accounts.filter((item) => item.id !== account.id),
           ];
-          this.editorOpen = false;
-          this.editorInitialValues = null;
-          this.editingAccount = null;
+          this.editors.pop();
           if (previous && !!previous.is_app_only !== account.is_app_only) {
-            this.view = account.is_app_only ? 'apps' : 'home';
+            if (!this.editorOpen) this.view = account.is_app_only ? 'apps' : 'home';
             this.notify(account.is_app_only ? '「アプリのみ」に移動しました。' : '「Web＋アプリ」としてアカウント一覧に移動しました。');
             return;
           }
@@ -412,7 +404,7 @@ try {
           );
         } catch (error) {
           if (generation === dataGeneration)
-            this.formError = error.code === '23503'
+            editor.error = error.code === '23503'
               ? '選択したアカウントが見つかりません。再読み込みして選び直してください。'
               : error.code === 'PGRST116'
                 ? '別の画面で登録が移動または削除されました。台帳を再読み込みしてください。'

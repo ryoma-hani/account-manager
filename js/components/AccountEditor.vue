@@ -2,14 +2,17 @@
   <dialog
     ref="dialog"
     class="editor-dialog"
-    aria-labelledby="editor-title"
+    :aria-labelledby="fieldId('editor-title')"
     @cancel.prevent="close"
     @click="backdrop"
   >
     <header class="dialog-header">
       <div>
-        <span class="eyebrow">アカウント情報</span>
-        <h2 id="editor-title">
+        <button v-if="parentName" class="text-button editor-back" type="button" :disabled="saving" @click="close">
+          <app-icon name="chevron" :size="14" class="editor-back-arrow" />{{ parentName }}に戻る
+        </button>
+        <span v-else class="eyebrow">アカウント情報</span>
+        <h2 :id="fieldId('editor-title')">
           {{ addingWeb ? 'Web利用を追加' : account ? '登録情報を編集' : form.is_app_only ? 'アプリを追加' : 'アカウントを追加' }}
         </h2>
       </div>
@@ -33,10 +36,10 @@
             <store-artwork :src="appStoreIconUrl">{{ form.service_name.slice(0, 1) }}</store-artwork>
           </span>
           <div class="form-grid">
-            <label class="field field-wide" for="service-name"
+            <label class="field field-wide" :for="fieldId('service-name')"
               ><span>サービス名 <span class="required-label">必須</span></span
               ><input
-                id="service-name"
+                :id="fieldId('service-name')"
                 v-model="form.service_name"
                 placeholder="例：Notion"
                 maxlength="200"
@@ -50,10 +53,10 @@
               <button v-else-if="account" class="text-button" type="button"
                 @click="form.is_app_only = false; form.has_mobile_app = account.has_mobile_app">アカウント一覧に戻す</button>
             </div>
-            <label v-else class="field field-wide" for="login-url"
+            <label v-else class="field field-wide" :for="fieldId('login-url')"
               ><span>{{ addingWeb ? '同じアカウントで使うWebログインURL（必須）' : 'ログインURL' }}</span
               ><input
-                id="login-url"
+                :id="fieldId('login-url')"
                 v-model.trim="form.login_url"
                 type="url"
                 :required="addingWeb"
@@ -65,10 +68,10 @@
               <input v-model="form.has_mobile_app" type="checkbox" />
               <span>スマホアプリで利用できる</span>
             </label>
-            <label v-if="form.has_mobile_app" class="field field-wide" for="account-app-store-url">
+            <label v-if="form.has_mobile_app" class="field field-wide" :for="fieldId('account-app-store-url')">
               <span>App StoreのURL（iPhoneのみ）</span>
               <input
-                id="account-app-store-url"
+                :id="fieldId('account-app-store-url')"
                 v-model.trim="form.app_store_url"
                 type="url"
                 placeholder="https://apps.apple.com/jp/app/…"
@@ -84,27 +87,27 @@
             <button v-if="account && !account.is_app_only && !form.is_app_only && !form.login_url"
               type="button" class="button button-secondary field-wide"
               @click="form.is_app_only = true; form.has_mobile_app = true">「アプリのみ」で管理する</button>
-            <label class="field" for="account-login-id"
+            <label class="field" :for="fieldId('account-login-id')"
               ><span>ログインID</span
               ><input
-                id="account-login-id"
+                :id="fieldId('account-login-id')"
                 v-model="form.login_id"
                 placeholder="ユーザー名やメールアドレス"
                 maxlength="500"
                 autocomplete="off"
             /></label>
-            <label class="field" for="uses-social-login">
+            <label class="field" :for="fieldId('uses-social-login')">
               <span>ソーシャルログインの利用</span>
-              <select id="uses-social-login" v-model="form.uses_social_login">
+              <select :id="fieldId('uses-social-login')" v-model="form.uses_social_login">
                 <option :value="null">未確認</option>
                 <option :value="true">あり</option>
                 <option :value="false">なし</option>
               </select>
             </label>
             <template v-if="form.uses_social_login">
-              <label v-for="(field, index) in socialLoginFields" :key="field.key" class="field" :for="field.key">
+              <label v-for="(field, index) in socialLoginFields" :key="field.key" class="field" :for="fieldId(field.key)">
                 <span>{{ field.label }}</span>
-                <select :id="field.key" v-model="form[field.key]" :required="index === 0">
+                <select :id="fieldId(field.key)" v-model="form[field.key]" :required="index === 0">
                   <option :value="null" :disabled="index === 0">
                     {{ index === 0 ? '登録済みのアカウントを選択' : '選択しない' }}
                   </option>
@@ -120,12 +123,29 @@
             </template>
           </div>
         </fieldset>
+        <details v-if="showSocialLoginServices" class="editor-social-services" open>
+          <summary>
+            このアカウントでログインするサービス
+            <span class="editor-social-count">{{ socialLoginServices.length }}件</span>
+          </summary>
+          <ul v-if="socialLoginServices.length" class="editor-social-list">
+            <li v-for="service in socialLoginServices" :key="service.id">
+              <button type="button" :disabled="saving" @click="$emit('open-related', service)">
+                <span class="editor-social-initial" aria-hidden="true">{{ service.service_name.slice(0, 1).toUpperCase() }}</span>
+                <span class="editor-social-name">{{ service.service_name }}</span>
+                <span class="editor-social-access">{{ accessLabel(service) }}</span>
+                <app-icon name="chevron" :size="16" />
+              </button>
+            </li>
+          </ul>
+          <p v-else class="editor-social-empty">このアカウントを使うサービスは台帳に登録されていません。</p>
+        </details>
         <fieldset :disabled="saving">
           <legend>保管先と認証</legend>
           <div class="form-grid storage-auth-grid">
-            <label class="field" for="storage-location"
+            <label class="field" :for="fieldId('storage-location')"
               ><span>保管場所</span
-              ><select id="storage-location" v-model="form.storage_location">
+              ><select :id="fieldId('storage-location')" v-model="form.storage_location">
                 <option value="">未設定</option>
                 <option
                   v-for="value in choices('storage_location')"
@@ -136,9 +156,9 @@
                 </option>
               </select></label
             >
-            <label class="field" for="two-factor"
+            <label class="field" :for="fieldId('two-factor')"
               ><span>2段階認証</span
-              ><select id="two-factor" v-model="form.two_factor">
+              ><select :id="fieldId('two-factor')" v-model="form.two_factor">
                 <option value="">未設定・未確認</option>
                 <option
                   v-for="value in choices('two_factor')"
@@ -149,9 +169,9 @@
                 </option>
               </select></label
             >
-            <label class="field" for="passkey-location">
+            <label class="field" :for="fieldId('passkey-location')">
               <span>パスキーの保管先</span>
-              <select id="passkey-location" v-model="form.passkey_location">
+              <select :id="fieldId('passkey-location')" v-model="form.passkey_location">
                 <option value="">未登録</option>
                 <option v-for="value in choices('passkey_location')" :key="value">{{ value }}</option>
               </select>
@@ -159,11 +179,12 @@
             <label
               v-if="form.two_factor === 'SMS'"
               class="field"
-              for="two-factor-phone"
+              :for="fieldId('two-factor-phone')"
             >
               <span>SMSを受け取る電話番号</span>
               <select
-                id="two-factor-phone"
+                :id="fieldId('two-factor-phone')"
+                class="two-factor-phone-select"
                 v-model="twoFactorPhoneLineId"
                 :required="!savedSmsLabel"
               >
@@ -180,10 +201,10 @@
                 先にワークスペースの「電話番号」で携帯会社と番号を登録してください。
               </small>
             </label>
-            <label v-if="form.two_factor === emailTwoFactorMethod" class="field" for="two-factor-email">
+            <label v-if="form.two_factor === emailTwoFactorMethod" class="field" :for="fieldId('two-factor-email')">
               <span>認証メールの受け取り先</span>
               <input
-                id="two-factor-email"
+                :id="fieldId('two-factor-email')"
                 v-model.trim="twoFactorEmail"
                 type="email"
                 autocomplete="off"
@@ -194,9 +215,9 @@
               />
             </label>
             <template v-if="form.two_factor === '認証アプリ'">
-              <label class="field" for="authenticator-app">
+              <label class="field" :for="fieldId('authenticator-app')">
                 <span>認証アプリ</span>
-                <select id="authenticator-app" v-model="authenticatorChoice">
+                <select :id="fieldId('authenticator-app')" v-model="authenticatorChoice">
                   <option value="">アプリを選択してください</option>
                   <option v-for="app in authenticatorApps" :key="app" :value="app">{{ app }}</option>
                   <option value="other">その他（手入力）</option>
@@ -205,11 +226,11 @@
               <label
                 v-if="authenticatorChoice === 'other'"
                 class="field field-wide"
-                for="authenticator-app-other"
+                :for="fieldId('authenticator-app-other')"
               >
                 <span>アプリ名</span>
                 <input
-                  id="authenticator-app-other"
+                  :id="fieldId('authenticator-app-other')"
                   v-model.trim="customAuthenticator"
                   maxlength="70"
                   placeholder="使用している認証アプリ"
@@ -228,36 +249,36 @@
         <fieldset :disabled="saving">
           <legend>分類と点検</legend>
           <div class="form-grid">
-            <label class="field" for="account-category">
-              <span id="account-category-label">カテゴリ</span>
+            <label class="field" :for="fieldId('account-category')">
+              <span :id="fieldId('account-category-label')">カテゴリ</span>
               <select
-                id="account-category"
+                :id="fieldId('account-category')"
                 v-model="selectedCategory"
-                aria-labelledby="account-category-label"
-                :aria-describedby="suggestedCategory ? 'account-category-suggestion' : null"
+                :aria-labelledby="fieldId('account-category-label')"
+                :aria-describedby="suggestedCategory ? fieldId('account-category-suggestion') : null"
               >
                 <option value="">未分類</option>
                 <option v-for="value in choices('category')" :key="value">
                   {{ value }}
                 </option>
               </select>
-              <small v-if="suggestedCategory" id="account-category-suggestion">
+              <small v-if="suggestedCategory" :id="fieldId('account-category-suggestion')">
                 自動入力の候補：{{ suggestedCategory }}
               </small>
             </label>
-            <label v-if="showStatusField" class="field" for="account-status"
+            <label v-if="showStatusField" class="field" :for="fieldId('account-status')"
               ><span>状態</span
-              ><select id="account-status" v-model="form.status">
+              ><select :id="fieldId('account-status')" v-model="form.status">
                 <option value="">未設定</option>
                 <option v-for="value in choices('status')" :key="value">
                   {{ value }}
                 </option>
               </select></label
             >
-            <label class="field" for="reviewed-date"
+            <label class="field" :for="fieldId('reviewed-date')"
               ><span>パス更新日</span
               ><input
-                id="reviewed-date"
+                :id="fieldId('reviewed-date')"
                 v-model="form.last_reviewed_on"
                 type="date"
                 :max="today"
@@ -267,29 +288,29 @@
         <fieldset :disabled="saving">
           <legend>用途</legend>
           <div class="form-grid">
-            <label v-if="form.is_app_only" class="field" for="account-purpose-type">
+            <label v-if="form.is_app_only" class="field" :for="fieldId('account-purpose-type')">
               <span>用途種別</span>
-              <input id="account-purpose-type" :value="selectedPurposeType" readonly />
+              <input :id="fieldId('account-purpose-type')" :value="selectedPurposeType" readonly />
             </label>
-            <label v-else class="field" for="account-purpose-type">
-              <span id="account-purpose-type-label">用途種別</span>
+            <label v-else class="field" :for="fieldId('account-purpose-type')">
+              <span :id="fieldId('account-purpose-type-label')">用途種別</span>
               <select
-                id="account-purpose-type"
+                :id="fieldId('account-purpose-type')"
                 v-model="selectedPurposeType"
-                aria-labelledby="account-purpose-type-label"
+                :aria-labelledby="fieldId('account-purpose-type-label')"
                 :aria-describedby="suggestedPurposeType ? 'account-purpose-suggestion' : null"
               >
                 <option value="">未設定</option>
                 <option v-for="value in purposeTypeChoices" :key="value">{{ value }}</option>
               </select>
-              <small v-if="suggestedPurposeType" id="account-purpose-suggestion">
+              <small v-if="suggestedPurposeType" :id="fieldId('account-purpose-suggestion')">
                 自動入力の候補：{{ suggestedPurposeType }}
               </small>
             </label>
-            <label v-if="selectedPurposeType" class="field field-wide" for="account-purpose-description">
+            <label v-if="selectedPurposeType" class="field field-wide" :for="fieldId('account-purpose-description')">
               <span>用途の説明</span>
               <textarea
-                id="account-purpose-description"
+                :id="fieldId('account-purpose-description')"
                 class="purpose-description-input"
                 v-model="form.purpose_description"
                 rows="1"
@@ -301,12 +322,12 @@
         </fieldset>
         <fieldset :disabled="saving">
           <details class="editor-notes">
-            <summary id="account-notes-label">メモ</summary>
+            <summary :id="fieldId('account-notes-label')">メモ</summary>
             <div class="field">
               <textarea
-                id="account-notes"
+                :id="fieldId('account-notes')"
                 v-model="form.notes"
-                aria-labelledby="account-notes-label"
+                :aria-labelledby="fieldId('account-notes-label')"
                 rows="3"
                 placeholder="利用時の補足や見直すときのメモ。パスワードは書かないでください。"
                 maxlength="5000"
@@ -364,6 +385,7 @@
   />
 </template>
 <script>
+import { useId } from 'vue';
 import AppIcon from './AppIcon.vue';
 import StoreArtwork from './StoreArtwork.vue';
 import SitePicker from './SitePicker.vue';
@@ -372,6 +394,8 @@ import {
   appOnlyPurposeType,
   blankAccount,
   isSocialLoginAccount,
+  safeUrl,
+  socialLoginAccountIds,
   todayString,
   choicesFor,
   reviewStatus,
@@ -400,13 +424,18 @@ export default {
     account: Object,
     accounts: { type: Array, required: true },
     initialValues: Object,
+    parentName: String,
     suggestClassification: { type: Function, required: true },
     options: { type: Object, required: true },
     phoneLines: { type: Array, default: () => [] },
     saving: Boolean,
     error: String,
   },
-  emits: ['close', 'save'],
+  emits: ['close', 'save', 'open-related'],
+  setup() {
+    const prefix = useId();
+    return { fieldId: (name) => `${prefix}-${name}` };
+  },
   data() {
     const { appStoreGenre, ...initialFields } = this.initialValues ?? {};
     const parsed = parseTwoFactor(
@@ -454,6 +483,15 @@ export default {
     },
     addingWeb() {
       return this.account?.is_app_only && !this.form.is_app_only;
+    },
+    socialLoginServices() {
+      if (!this.account?.id) return [];
+      return this.accounts
+        .filter((item) => socialLoginAccountIds(item).includes(this.account.id))
+        .sort((a, b) => a.service_name.localeCompare(b.service_name, 'ja'));
+    },
+    showSocialLoginServices() {
+      return this.account && (this.socialLoginServices.length > 0 || isSocialLoginAccount(this.account));
     },
     socialAccounts() {
       return this.accounts
@@ -529,6 +567,11 @@ export default {
   },
   methods: {
     displayDate,
+    accessLabel(service) {
+      if (service.is_app_only) return 'アプリのみ';
+      if (safeUrl(service.login_url)) return service.has_mobile_app ? 'Web＋アプリ' : 'Web';
+      return service.has_mobile_app ? 'スマホアプリ対応' : '';
+    },
     choices(key) {
       return choicesFor(key, this.options, this.form[key]);
     },
