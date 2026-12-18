@@ -31,16 +31,19 @@ export function dateDay(value) {
 export function reviewStatus(account, today = todayString()) {
   if (!account.service_name?.trim())
     return { label: '', tone: 'muted', needsReview: false };
-  if (account.two_factor === 'なし')
-    return { label: '2FAなし', tone: 'warning', needsReview: true };
-  if (!account.storage_location?.trim())
-    return { label: '保管場所未設定', tone: 'warning', needsReview: true };
   const reviewed = dateDay(account.last_reviewed_on);
   if (reviewed === null)
     return { label: '未点検', tone: 'neutral', needsReview: true };
   if (dateDay(today) - reviewed > 90)
     return { label: '90日超未点検', tone: 'warning', needsReview: true };
   return { label: 'OK', tone: 'success', needsReview: false };
+}
+
+export function hasSettingNotice(account, notice) {
+  if (!account.service_name?.trim()) return false;
+  if (notice === 'no-two-factor') return account.two_factor === 'なし';
+  if (notice === 'no-storage') return !account.storage_location?.trim();
+  return false;
 }
 
 export function safeUrl(value) {
@@ -213,6 +216,7 @@ export function filterAccounts(accounts, filters, today = todayString()) {
     const review = reviewStatus(account, today);
     if (filters.review === 'needed' && !review.needsReview) return false;
     if (filters.review === 'ok' && review.needsReview) return false;
+    if (filters.notice && !hasSettingNotice(account, filters.notice)) return false;
     const searchableAccount = accountPayload(account);
     delete searchableAccount.uses_social_login;
     delete searchableAccount.social_login_account_id;

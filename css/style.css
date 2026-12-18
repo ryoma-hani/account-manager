@@ -422,7 +422,7 @@ h2 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
-  margin-bottom: 29px;
+  margin-bottom: 12px;
 }
 .summary-card {
   border: 1px solid var(--line);
@@ -506,14 +506,92 @@ button.summary-card:hover {
   margin-left: auto;
   color: #bbc8bf;
 }
-.summary-hint {
-  font-size: 9px;
-  color: #b18c4b;
-  padding: 3px 8px;
-  background: #fcf6e9;
-  border-radius: 5px;
-  margin-left: auto;
-  align-self: flex-start;
+.summary-copy .summary-review-rule {
+  color: #93641e;
+  font-size: 10px;
+}
+.settings-check-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 24px;
+}
+.settings-check-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 16px;
+  background: transparent;
+  font-weight: 600;
+  font-size: 12px;
+  text-align: left;
+}
+.settings-check-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+.settings-check-heading[aria-expanded="true"] .settings-check-toggle svg {
+  transform: rotate(-90deg);
+}
+.settings-check-heading[aria-expanded="false"] .settings-check-toggle svg {
+  transform: rotate(90deg);
+}
+.settings-check-notices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 16px 13px;
+}
+.settings-check-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #f0f3f1;
+  color: var(--muted);
+  text-align: left;
+  font-size: 12px;
+}
+.settings-check-button.has-notices {
+  background: #fcf5e8;
+  color: #93641e;
+}
+.settings-check-button[aria-pressed="true"] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.settings-check-button > svg {
+  flex-shrink: 0;
+}
+.settings-check-button > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+.settings-check-button strong {
+  font-size: 16px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.settings-check-button small {
+  margin-left: 3px;
+  font-size: 10px;
+  font-weight: 400;
+}
+.active-notice-label {
+  color: #93641e;
 }
 .ledger-panel {
   --service-column-width: 270px;
@@ -897,7 +975,14 @@ button.summary-card:hover {
 }
 .service-meta {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
   margin-top: 3px;
+}
+.service-meta .row-review-badge {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .service-meta a {
   margin-left: 1px;
@@ -987,9 +1072,6 @@ button.summary-card:hover {
 .social-login-account:focus-visible {
   outline-offset: -2px;
 }
-.storage-cell .missing-value {
-  color: #b49c73 !important;
-}
 .storage-links {
   display: flex;
   flex-direction: column;
@@ -1032,8 +1114,8 @@ button.summary-card:hover {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.factor-missing {
-  color: #b8a281;
+.setting-notice-text {
+  color: #93641e;
 }
 .badge {
   display: inline-flex;
@@ -2114,9 +2196,6 @@ dialog::backdrop {
     width: 39px;
     height: 43px;
   }
-  .summary-hint {
-    display: none;
-  }
   .toast {
     left: calc(50% + 98px);
   }
@@ -2285,8 +2364,32 @@ dialog::backdrop {
     width: 100%;
   }
   .summary-grid {
-    margin-bottom: 22px;
+    margin-bottom: 10px;
     gap: 8px;
+  }
+  .summary-copy .summary-review-rule {
+    font-size: 9px;
+  }
+  .settings-check-panel {
+    margin-bottom: 16px;
+  }
+  .settings-check-heading {
+    padding: 7px 10px;
+  }
+  .settings-check-notices {
+    padding: 0 10px 9px;
+    gap: 6px;
+  }
+  .settings-check-button {
+    padding: 7px;
+    gap: 5px;
+    font-size: 10px;
+  }
+  .settings-check-button .settings-check-arrow {
+    display: none;
+  }
+  .settings-check-button strong {
+    font-size: 14px;
   }
   .summary-card {
     padding: 13px 11px 10px;

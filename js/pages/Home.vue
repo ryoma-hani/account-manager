@@ -35,9 +35,9 @@
       <button
         type="button"
         class="summary-card"
-        :class="{ selected: !filters.review && filters.storage !== null }"
-        title="見直しの絞り込みを解除"
-        @click="filters.review = ''"
+        :class="{ selected: !filters.review && !filters.notice && filters.storage !== null }"
+        title="見直しと設定の確認の絞り込みを解除"
+        @click="clearAttentionFilters"
       >
         <span class="summary-icon violet"
           ><app-icon name="lock" :size="22" /></span
@@ -59,12 +59,44 @@
           ><span>見直しが必要</span
           ><strong
             >{{ unavailable ? '—' : reviewCount }}<small>件</small></strong
-          ></span
-        ><span v-if="!unavailable && reviewCount" class="summary-hint"
-          >要点検</span
-        >
+          >
+          <span class="summary-review-rule">未点検・90日超</span>
+        </span>
       </button>
     </div>
+
+    <section class="settings-check-panel" aria-label="設定の確認">
+      <button
+        type="button"
+        class="settings-check-heading"
+        :aria-expanded="settingsCheckOpen"
+        aria-controls="settings-check-notices"
+        @click="toggleSettingsCheck"
+      >
+        <span>設定の確認</span>
+        <span class="settings-check-toggle">
+          {{ settingsCheckOpen ? '閉じる' : '開く' }}
+          <app-icon name="chevron" :size="14" />
+        </span>
+      </button>
+      <div v-show="settingsCheckOpen" id="settings-check-notices" class="settings-check-notices">
+        <button
+          v-for="notice in settingNotices"
+          :key="notice.key"
+          type="button"
+          class="settings-check-button"
+          :class="{ 'has-notices': notice.count > 0 && !unavailable }"
+          :aria-pressed="filters.notice === notice.key"
+          :disabled="unavailable"
+          @click="showSettingNotice(notice.key)"
+        >
+          <app-icon :name="notice.icon" :size="17" />
+          <span>{{ notice.label }}</span>
+          <strong>{{ unavailable ? '—' : notice.count }}<small>件</small></strong>
+          <app-icon class="settings-check-arrow" name="chevron" :size="14" />
+        </button>
+      </div>
+    </section>
 
     <section
       ref="ledgerPanel"
@@ -167,6 +199,7 @@
         <div class="results-bar">
           <span>
             <strong>{{ visibleAccounts.length }}</strong> 件を表示
+            <span v-if="activeNoticeLabel" class="active-notice-label">{{ activeNoticeLabel }}</span>
             <button
               v-if="hasFilters"
               class="text-button reset-filters"
@@ -282,8 +315,10 @@
                         @click="$emit('edit', account)"
                       >
                         {{ account.service_name }}</button
-                      ><span v-if="safeUrl(account.login_url)" class="service-meta"
+                      ><span class="service-meta"
+                        ><span class="badge row-review-badge" :class="'badge-' + reviewStatus(account, today).tone">{{ reviewStatus(account, today).label }}</span
                         ><a
+                          v-if="safeUrl(account.login_url)"
                           :href="safeUrl(account.login_url)"
                           target="_blank"
                           rel="noopener noreferrer"
@@ -395,21 +430,21 @@
                     </div>
                     <span
                       v-else
-                      :class="{ 'missing-value': !account.storage_location }"
-                      >{{ account.storage_location || '未設定' }}</span
+                      :class="{ 'setting-notice-text': hasSettingNotice(account, 'no-storage') }"
+                      >{{ hasSettingNotice(account, 'no-storage') ? '未設定' : account.storage_location }}</span
                     >
                   </td>
                   <td class="factor-cell" data-label="2段階認証">
                     <span
                       :class="[
                         'factor-label',
-                        account.two_factor === 'なし' ? 'factor-missing' : '',
+                        hasSettingNotice(account, 'no-two-factor') ? 'setting-notice-text' : '',
                       ]"
                       ><app-icon
                         v-if="account.two_factor && account.two_factor !== 'なし'"
                         name="shield"
                         :size="14"
-                      />{{ twoFactorLabel(account) }}</span
+                      />{{ hasSettingNotice(account, 'no-two-factor') ? '2FAなし' : twoFactorLabel(account) }}</span
                     >
                     <span v-if="account.passkey_location" class="cell-secondary passkey-location">パスキーの保管先：{{ account.passkey_location }}</span>
                   </td>
@@ -502,6 +537,7 @@ import { displayTwoFactor } from '../utils/two-factor.js';
 import {
   accountPurposeType,
   reviewStatus,
+  hasSettingNotice,
   filterAccounts,
   matchesAccessMethod,
   socialLoginAccountIds,
@@ -511,13 +547,14 @@ import {
 } from '../utils/ledger.js';
 
 const mobileLayoutKey = 'account-manager.mobile-layout';
+const settingsCheckKey = 'account-manager.settings-check-open';
 const accessFilterLabels = Object.freeze({
   web: 'Web（URLあり）',
   app: 'スマホアプリ対応',
 });
 
 function defaultFilters() {
-  return { search: '', category: '', storage: null, access: '', purpose: null, review: '' };
+  return { search: '', category: '', storage: null, access: '', purpose: null, review: '', notice: '' };
 }
 
 export default {
@@ -537,6 +574,7 @@ export default {
     accessFilterLabels,
     sort: 'updated',
     mobileLayout: 'table',
+    settingsCheckOpen: true,
     today: todayString(),
     clock: null,
     tableResizeObserver: null,
@@ -552,6 +590,18 @@ export default {
       return this.scopedAccounts.filter(
         (account) => reviewStatus(account, this.today).needsReview,
       ).length;
+    },
+    settingNotices() {
+      return [
+        { key: 'no-two-factor', label: '2FAなし', icon: 'shield' },
+        { key: 'no-storage', label: '保管場所未設定', icon: 'lock' },
+      ].map((notice) => ({
+        ...notice,
+        count: this.scopedAccounts.filter((account) => hasSettingNotice(account, notice.key)).length,
+      }));
+    },
+    activeNoticeLabel() {
+      return this.settingNotices.find((notice) => notice.key === this.filters.notice)?.label ?? '';
     },
     storageSummaryLabel() {
       if (this.filters.storage === null) return 'すべての保管場所';
@@ -631,6 +681,7 @@ export default {
   mounted() {
     try {
       if (window.localStorage.getItem(mobileLayoutKey) === 'cards') this.mobileLayout = 'cards';
+      this.settingsCheckOpen = window.localStorage.getItem(settingsCheckKey) !== 'false';
     } catch {
       // 保存領域を使えない場合は、初期表示の「表」を使う。
     }
@@ -650,6 +701,8 @@ export default {
   },
   methods: {
     accountPurposeType,
+    reviewStatus,
+    hasSettingNotice,
     linkedSocialAccounts(account) {
       return socialLoginAccountIds(account).map((id) => this.accountsById.get(id) ?? { id });
     },
@@ -661,6 +714,14 @@ export default {
         window.localStorage.setItem(mobileLayoutKey, layout);
       } catch {
         // 保存領域を使えない場合も、この画面では切り替えられる。
+      }
+    },
+    toggleSettingsCheck() {
+      this.settingsCheckOpen = !this.settingsCheckOpen;
+      try {
+        window.localStorage.setItem(settingsCheckKey, String(this.settingsCheckOpen));
+      } catch {
+        // 保存領域を使えない場合も開閉できる。
       }
     },
     updateTableScroll() {
@@ -691,11 +752,28 @@ export default {
     resetFilters() {
       this.filters = defaultFilters();
     },
-    showStorageReviews() {
+    clearAttentionFilters() {
+      this.filters.review = '';
+      this.filters.notice = '';
+    },
+    clearAccountSearch() {
       this.filters.search = '';
       this.filters.category = '';
       this.filters.purpose = null;
+    },
+    showStorageReviews() {
+      this.clearAccountSearch();
+      this.filters.notice = '';
       this.filters.review = 'needed';
+    },
+    showSettingNotice(notice) {
+      if (this.filters.notice === notice) {
+        this.filters.notice = '';
+        return;
+      }
+      this.clearAccountSearch();
+      this.filters.review = '';
+      this.filters.notice = notice;
     },
     avatarColor(account) {
       const colors = ['mint', 'violet', 'blue', 'amber', 'rose', 'slate'];

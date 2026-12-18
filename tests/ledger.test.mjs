@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   reviewStatus,
+  hasSettingNotice,
   dateDay,
   displayDate,
   filterAccounts,
@@ -158,24 +159,28 @@ test('90日まではOK、91日から要点検。時差のある環境でも日�
   assert.equal(dateDay('2026-10-27') - dateDay('2026-07-29'), 90);
 });
 
-test('Excelと同じ優先順で判定する', () => {
+test('点検状況はパス更新日だけで判定し、設定の確認を独立して数える', () => {
+  const today = '2026-10-27';
   const missing = {
     ...account,
     storage_location: '',
     last_reviewed_on: '',
     two_factor: 'なし',
   };
-  assert.equal(reviewStatus(missing).label, '2FAなし');
-  assert.equal(
-    reviewStatus({ ...missing, two_factor: '' }).label,
-    '保管場所未設定',
-  );
-  assert.equal(
-    reviewStatus({ ...missing, two_factor: '', storage_location: 'Bitwarden' })
-      .label,
-    '未点検',
-  );
-  assert.equal(reviewStatus({ ...missing, service_name: '' }).label, '');
+  const recent = { ...missing, last_reviewed_on: '2026-07-29' };
+  const overdue = { ...missing, storage_location: 'Bitwarden', last_reviewed_on: '2026-07-28' };
+  const unconfirmed = { ...account, two_factor: '', storage_location: '  ', last_reviewed_on: null };
+  const unnamed = { ...missing, service_name: '' };
+  assert.equal(reviewStatus(missing, today).label, '未点検');
+  assert.equal(reviewStatus(recent, today).label, 'OK');
+  assert.equal(reviewStatus(overdue, today).label, '90日超未点検');
+  assert.equal(reviewStatus(unnamed, today).label, '');
+  assert.equal(hasSettingNotice(unnamed, 'no-two-factor'), false);
+  const rows = [account, missing, recent, overdue, unconfirmed];
+  assert.deepEqual(filterAccounts(rows, { review: 'needed' }, today), [missing, overdue, unconfirmed]);
+  assert.deepEqual(filterAccounts(rows, { review: 'ok' }, today), [account, recent]);
+  assert.deepEqual(filterAccounts(rows, { notice: 'no-two-factor' }, today), [missing, recent, overdue]);
+  assert.deepEqual(filterAccounts(rows, { notice: 'no-storage' }, today), [missing, recent, unconfirmed]);
 });
 
 test('無効な日付や未来の点検日を登録しない', () => {
@@ -216,6 +221,7 @@ test('全半角・大文字小文字を吸収し、複数条件を組み合わ�
       service_name: 'Amazon',
       category: '買い物',
       two_factor: 'なし',
+      last_reviewed_on: '',
       billing: '有料',
     },
   ];
