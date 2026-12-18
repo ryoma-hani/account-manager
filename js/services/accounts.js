@@ -98,76 +98,72 @@ export async function reviewAccount(id, userId, date) {
   return normalizeAccount(data);
 }
 
-export async function readOptions(userId) {
+export async function readUserSettings(userId) {
   const { data, error } = await supabase
     .from('user_settings')
     .select('options')
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;
-  return normalizeOptions(data?.options);
+  return {
+    options: normalizeOptions(data?.options),
+    phoneLines: normalizePhoneLines(data?.options?.phone_lines),
+    settingsCheckOpen: typeof data?.options?.settings_check_open === 'boolean'
+      ? data.options.settings_check_open : null,
+  };
 }
 
-export async function readPhoneLines(userId) {
-  const { data, error } = await supabase
-    .from('user_settings')
-    .select('options')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error) throw error;
-  return normalizePhoneLines(data?.options?.phone_lines);
+// 別の端末で保管場所や電話番号を同時に保存した場合も、変更した項目だけを上書きする。
+async function patchUserSettings(userId, makePatch) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data: current, error: readError } = await supabase
+      .from('user_settings')
+      .select('options,updated_at')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (readError) throw readError;
+    const options = current?.options ?? {};
+    const patch = makePatch(options);
+    if (patch === null) return options;
+    const next = { ...options, ...patch };
+    if (current) {
+      const { data, error } = await supabase.from('user_settings')
+        .update({ options: next })
+        .eq('user_id', userId)
+        .eq('updated_at', current.updated_at)
+        .select('options')
+        .maybeSingle();
+      if (error) throw error;
+      if (data) return data.options;
+    } else {
+      const { data, error } = await supabase.from('user_settings')
+        .insert({ user_id: userId, options: next })
+        .select('options')
+        .single();
+      if (error?.code === '23505') continue;
+      if (error) throw error;
+      return data.options;
+    }
+  }
+  throw new Error('別の端末で設定が更新されました。もう一度お試しください。');
 }
 
 export async function writePhoneLines(phoneLines, userId) {
-  const { data: current, error: readError } = await supabase
-    .from('user_settings')
-    .select('options')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (readError) throw readError;
-  const options = current?.options && typeof current.options === 'object'
-    ? current.options
-    : {};
-  const { data, error } = await supabase
-    .from('user_settings')
-    .upsert(
-      {
-        user_id: userId,
-        options: { ...options, phone_lines: normalizePhoneLines(phoneLines) },
-      },
-      { onConflict: 'user_id' },
-    )
-    .select('options')
-    .single();
-  if (error) throw error;
-  return normalizePhoneLines(data.options?.phone_lines);
+  const options = await patchUserSettings(userId, () => ({ phone_lines: normalizePhoneLines(phoneLines) }));
+  return normalizePhoneLines(options.phone_lines);
 }
 
 export async function writeOptions(options, userId) {
-  const { data: current, error: readError } = await supabase
-    .from('user_settings')
-    .select('options')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (readError) throw readError;
-  const { data, error } = await supabase
-    .from('user_settings')
-    .upsert(
-      {
-        user_id: userId,
-        options: {
-          ...normalizeOptions(options),
-          ...(Array.isArray(current?.options?.phone_lines)
-            ? { phone_lines: normalizePhoneLines(current.options.phone_lines) }
-            : {}),
-        },
-      },
-      { onConflict: 'user_id' },
-    )
-    .select('options')
-    .single();
-  if (error) throw error;
-  return normalizeOptions(data.options);
+  const updated = await patchUserSettings(userId, () => normalizeOptions(options));
+  return normalizeOptions(updated);
+}
+
+export async function writeSettingsCheckOpen(open, userId, onlyIfMissing = false) {
+  const options = await patchUserSettings(userId, (current) => {
+    if (onlyIfMissing && typeof current.settings_check_open === 'boolean') return null;
+    return { settings_check_open: open };
+  });
+  return options.settings_check_open;
 }
 
 function normalizePhoneLines(value) {

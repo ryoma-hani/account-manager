@@ -71,11 +71,12 @@
         class="settings-check-heading"
         :aria-expanded="settingsCheckOpen"
         aria-controls="settings-check-notices"
-        @click="toggleSettingsCheck"
+        :disabled="unavailable || settingsCheckSaving"
+        @click="$emit('settings-check-open', !settingsCheckOpen)"
       >
         <span>設定の確認</span>
         <span class="settings-check-toggle">
-          {{ settingsCheckOpen ? '閉じる' : '開く' }}
+          {{ settingsCheckSaving ? '保存中…' : settingsCheckOpen ? '閉じる' : '開く' }}
           <app-icon name="chevron" :size="14" />
         </span>
       </button>
@@ -547,7 +548,6 @@ import {
 } from '../utils/ledger.js';
 
 const mobileLayoutKey = 'account-manager.mobile-layout';
-const settingsCheckKey = 'account-manager.settings-check-open';
 const accessFilterLabels = Object.freeze({
   web: 'Web（URLあり）',
   app: 'スマホアプリ対応',
@@ -564,17 +564,18 @@ export default {
     allAccounts: { type: Array, required: true },
     accounts: { type: Array, required: true },
     options: { type: Object, required: true },
+    settingsCheckOpen: Boolean,
+    settingsCheckSaving: Boolean,
     loading: Boolean,
     loadError: String,
     saving: Boolean,
   },
-  emits: ['create', 'edit', 'duplicate', 'delete', 'review', 'retry', 'copy'],
+  emits: ['create', 'edit', 'duplicate', 'delete', 'review', 'retry', 'copy', 'settings-check-open'],
   data: () => ({
     filters: defaultFilters(),
     accessFilterLabels,
     sort: 'updated',
     mobileLayout: 'table',
-    settingsCheckOpen: true,
     today: todayString(),
     clock: null,
     tableResizeObserver: null,
@@ -681,7 +682,6 @@ export default {
   mounted() {
     try {
       if (window.localStorage.getItem(mobileLayoutKey) === 'cards') this.mobileLayout = 'cards';
-      this.settingsCheckOpen = window.localStorage.getItem(settingsCheckKey) !== 'false';
     } catch {
       // 保存領域を使えない場合は、初期表示の「表」を使う。
     }
@@ -714,14 +714,6 @@ export default {
         window.localStorage.setItem(mobileLayoutKey, layout);
       } catch {
         // 保存領域を使えない場合も、この画面では切り替えられる。
-      }
-    },
-    toggleSettingsCheck() {
-      this.settingsCheckOpen = !this.settingsCheckOpen;
-      try {
-        window.localStorage.setItem(settingsCheckKey, String(this.settingsCheckOpen));
-      } catch {
-        // 保存領域を使えない場合も開閉できる。
       }
     },
     updateTableScroll() {

@@ -23,7 +23,7 @@
       defer
       src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"
     ></script>
-    <script type="module" src="./js/app.js?v=32"></script>
+    <script type="module" src="./js/app.js?v=33"></script>
   </head>
   <body>
     <div id="boot-status" class="boot-status" role="status">
@@ -127,7 +127,7 @@
             </div>
             <button
               class="icon-button"
-              :disabled="authBusy || saving || passwordSaving"
+              :disabled="authBusy || saving || passwordSaving || settingsCheckSaving"
               :aria-label="isDemo ? 'サンプルを終了' : 'ログアウト'"
               :title="isDemo ? 'サンプルを終了' : 'ログアウト'"
               @click="logout"
@@ -169,6 +169,8 @@
             :accounts="view === 'apps' ? appAccounts : mainAccounts"
             :all-accounts="accounts"
             :options="options"
+            :settings-check-open="settingsCheckOpen"
+            :settings-check-saving="settingsCheckSaving"
             :loading="loading"
             :load-error="loadError"
             :saving="saving"
@@ -179,6 +181,7 @@
             @review="markReviewed"
             @retry="loadAccounts"
             @copy="copyText"
+            @settings-check-open="saveSettingsCheckOpen"
           ></home-page>
           <settings-page
             v-show="view === 'settings'"

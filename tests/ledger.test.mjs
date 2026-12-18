@@ -519,3 +519,78 @@ test('アプリのみの用途種別は表示と保存で固定し、Web向け�
   const options = { category: ['買い物'], purpose_type: ['アプリ', '個人用'] };
   assert.equal(suggestAccountClassification({ service_name: 'Amazon' }, [accountPayload(app)], options).purposeType, '個人用');
 });
+
+test('設定の確認の開閉状態を利用者ごとに共有し、同時保存でも他の設定を保持する', async () => {
+  const savedPhone = { id: 'phone-1', carrier: 'サンプル', phone_number: '090-0000-0000' };
+  const rows = new Map([
+    ['owner', { options: { category: ['生活'], phone_lines: [savedPhone] }, updated_at: '1' }],
+  ]);
+  let timestamp = 1;
+  let conflicts = 0;
+  const previousWindow = globalThis.window;
+  globalThis.window = { supabase: { createClient: () => ({
+    from(table) {
+      assert.equal(table, 'user_settings');
+      const conditions = {};
+      let operation = 'read';
+      let payload;
+      const query = {
+        select() { return query; },
+        eq(key, value) { conditions[key] = value; return query; },
+        update(value) { operation = 'update'; payload = value; return query; },
+        insert(value) { operation = 'insert'; payload = value; return query; },
+        async maybeSingle() {
+          const row = rows.get(conditions.user_id);
+          if (operation === 'read') return { data: structuredClone(row ?? null), error: null };
+          if (row?.updated_at !== conditions.updated_at) {
+            conflicts++;
+            return { data: null, error: null };
+          }
+          const updated = { options: payload.options, updated_at: String(++timestamp) };
+          rows.set(conditions.user_id, updated);
+          return { data: structuredClone(updated), error: null };
+        },
+        async single() {
+          assert.equal(operation, 'insert');
+          if (rows.has(payload.user_id)) {
+            conflicts++;
+            return { data: null, error: { code: '23505' } };
+          }
+          const inserted = { options: payload.options, updated_at: String(++timestamp) };
+          rows.set(payload.user_id, inserted);
+          return { data: structuredClone(inserted), error: null };
+        },
+      };
+      return query;
+    },
+  }) } };
+  try {
+    const { readUserSettings, writeOptions, writePhoneLines, writeSettingsCheckOpen } =
+      await import('../js/services/accounts.js');
+    assert.equal((await readUserSettings('owner')).settingsCheckOpen, null);
+    await Promise.all([
+      writeSettingsCheckOpen(false, 'owner'),
+      writeOptions({ ...freshOptions(), category: ['仕事'] }, 'owner'),
+      writePhoneLines([{ ...savedPhone, carrier: '変更済み' }], 'owner'),
+    ]);
+    const result = await readUserSettings('owner');
+    assert.equal(result.settingsCheckOpen, false);
+    assert.deepEqual(result.options.category, ['仕事']);
+    assert.equal(result.phoneLines[0].carrier, '変更済み');
+    assert.ok(conflicts > 0);
+    assert.equal(await writeSettingsCheckOpen(true, 'owner', true), false);
+    assert.equal((await readUserSettings('owner')).settingsCheckOpen, false);
+    await Promise.all([
+      writeSettingsCheckOpen(true, 'other'),
+      writePhoneLines([savedPhone], 'other'),
+    ]);
+    assert.equal((await readUserSettings('other')).settingsCheckOpen, true);
+    assert.deepEqual((await readUserSettings('other')).phoneLines, [savedPhone]);
+    assert.equal((await readUserSettings('owner')).settingsCheckOpen, false);
+    await writeSettingsCheckOpen(true, 'owner');
+    assert.equal((await readUserSettings('owner')).settingsCheckOpen, true);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});

@@ -24,7 +24,7 @@ try {
   ] = await Promise.all([
     import('./sfc-loader.js?v=24'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=19'),
+    import('./services/accounts.js?v=20'),
     import('./services/supabase.js'),
     import('./utils/ledger.js?v=17'),
     import('./config/options.js?v=5'),
@@ -43,6 +43,17 @@ try {
   let noticeTimer;
   let dataGeneration = 0;
   let authGeneration = 0;
+  let settingsCheckRevision = 0;
+  const legacySettingsCheckKey = 'account-manager.settings-check-open';
+  const demoSettingsCheckKey = 'account-manager.demo-settings-check-open';
+  function readLocalSettingsCheck(key) {
+    try {
+      const value = window.localStorage.getItem(key);
+      return value === 'true' ? true : value === 'false' ? false : null;
+    } catch {
+      return null;
+    }
+  }
   let unsubscribe;
   const app = createApp({
     setup() {
@@ -71,6 +82,8 @@ try {
       accounts: [],
       phoneLines: [],
       options: freshOptions(),
+      settingsCheckOpen: true,
+      settingsCheckSaving: false,
       loading: false,
       saving: false,
       authBusy: false,
@@ -105,6 +118,9 @@ try {
     },
     mounted() {
       window.addEventListener('hashchange', this.receiveAppStoreDraft);
+      window.addEventListener('focus', this.refreshSettingsCheck);
+      window.addEventListener('pageshow', this.refreshSettingsCheck);
+      document.addEventListener('visibilitychange', this.refreshSettingsCheck);
       this.receiveAppStoreDraft();
       unsubscribe = auth.onSessionChange((_event, session) => this.syncSession(session));
       if (extensionDraftRequested && !pendingExtensionDraft)
@@ -113,8 +129,16 @@ try {
     beforeUnmount() {
       unsubscribe?.();
       window.removeEventListener('hashchange', this.receiveAppStoreDraft);
+      window.removeEventListener('focus', this.refreshSettingsCheck);
+      window.removeEventListener('pageshow', this.refreshSettingsCheck);
+      document.removeEventListener('visibilitychange', this.refreshSettingsCheck);
       authGeneration += 1;
       clearTimeout(noticeTimer);
+    },
+    watch: {
+      view(view) {
+        if (view === 'home' || view === 'apps') this.refreshSettingsCheck();
+      },
     },
     methods: {
       suggestAccountClassification,
@@ -190,9 +214,12 @@ try {
       },
       resetWorkspace() {
         dataGeneration += 1;
+        settingsCheckRevision += 1;
         this.accounts = [];
         this.phoneLines = [];
         this.options = freshOptions();
+        this.settingsCheckOpen = true;
+        this.settingsCheckSaving = false;
         this.view = 'home';
         this.loading = false;
         this.loadError = '';
@@ -218,6 +245,8 @@ try {
       startDemo() {
         this.resetWorkspace();
         this.isDemo = true;
+        this.settingsCheckOpen = readLocalSettingsCheck(demoSettingsCheckKey)
+          ?? readLocalSettingsCheck(legacySettingsCheckKey) ?? true;
         this.accounts = demoAccounts();
         this.phoneLines = demoPhoneLines();
         this.booting = false;
@@ -225,7 +254,7 @@ try {
         this.openAppStoreDraft();
       },
       async logout() {
-        if (this.saving || this.passwordSaving) return;
+        if (this.saving || this.passwordSaving || this.settingsCheckSaving) return;
         this.authBusy = true;
         try {
           if (!this.isDemo) await auth.signOut();
@@ -248,15 +277,34 @@ try {
         this.loading = true;
         this.loadError = '';
         try {
-          const [accounts, options, phoneLines] = await Promise.all([
+          const [accounts, settings] = await Promise.all([
             repository.listAccounts(userId),
-            repository.readOptions(userId),
-            repository.readPhoneLines(userId),
+            repository.readUserSettings(userId),
           ]);
           if (generation !== dataGeneration) return;
           this.accounts = accounts;
-          this.options = options;
-          this.phoneLines = phoneLines;
+          this.options = settings.options;
+          this.phoneLines = settings.phoneLines;
+          const legacyOpen = readLocalSettingsCheck(legacySettingsCheckKey);
+          this.settingsCheckOpen = settings.settingsCheckOpen ?? legacyOpen ?? true;
+          if (legacyOpen !== null) {
+            try {
+              if (settings.settingsCheckOpen === null) {
+                const open = await repository.writeSettingsCheckOpen(legacyOpen, userId, true);
+                if (generation !== dataGeneration) return;
+                this.settingsCheckOpen = open;
+              }
+              // 以前の端末内設定は一度だけ引き継ぎ、以降は利用者の設定を使う。
+              try {
+                window.localStorage.removeItem(legacySettingsCheckKey);
+              } catch {
+                // 削除できない場合も、保存済みの共有設定を優先する。
+              }
+            } catch (error) {
+              if (generation !== dataGeneration) return;
+              this.notify('開閉状態の引き継ぎに失敗しました。' + errorMessage(error), 'error');
+            }
+          }
           this.openExtensionDraft();
         } catch (error) {
           if (generation === dataGeneration) {
@@ -268,6 +316,49 @@ try {
             this.loading = false;
             this.openAppStoreDraft();
           }
+        }
+      },
+      async refreshSettingsCheck() {
+        if (document.visibilityState !== 'visible' || !this.workspaceReady || !this.session ||
+            this.isDemo || this.loading || this.loadError || this.settingsCheckSaving) return;
+        const generation = dataGeneration;
+        const revision = ++settingsCheckRevision;
+        try {
+          const settings = await repository.readUserSettings(this.session.user.id);
+          if (generation === dataGeneration && revision === settingsCheckRevision)
+            this.settingsCheckOpen = settings.settingsCheckOpen ?? true;
+        } catch (error) {
+          if (generation === dataGeneration && revision === settingsCheckRevision)
+            this.notify('開閉状態を取得できませんでした。' + errorMessage(error), 'error');
+        }
+      },
+      async saveSettingsCheckOpen(open) {
+        if (this.loading || this.loadError || this.settingsCheckSaving) return;
+        if (this.isDemo) {
+          this.settingsCheckOpen = open;
+          try {
+            window.localStorage.setItem(demoSettingsCheckKey, String(open));
+          } catch {
+            // 保存領域を使えない場合も開閉できる。
+          }
+          return;
+        }
+        if (!this.workspaceReady || !this.session) return;
+        const previous = this.settingsCheckOpen;
+        const generation = dataGeneration;
+        settingsCheckRevision += 1;
+        this.settingsCheckOpen = open;
+        this.settingsCheckSaving = true;
+        try {
+          const savedOpen = await repository.writeSettingsCheckOpen(open, this.session.user.id);
+          if (generation === dataGeneration) this.settingsCheckOpen = savedOpen;
+        } catch (error) {
+          if (generation === dataGeneration) {
+            this.settingsCheckOpen = previous;
+            this.notify('開閉状態を保存できませんでした。' + errorMessage(error), 'error');
+          }
+        } finally {
+          if (generation === dataGeneration) this.settingsCheckSaving = false;
         }
       },
       openEditor(account = null) {
