@@ -316,8 +316,8 @@
                         @click="$emit('edit', account)"
                       >
                         {{ account.service_name }}</button
-                      ><span class="service-meta"
-                        ><span class="badge row-review-badge" :class="'badge-' + reviewStatus(account, today).tone">{{ reviewStatus(account, today).label }}</span
+                      ><span v-if="showReviewBadge || safeUrl(account.login_url)" class="service-meta"
+                        ><span v-if="showReviewBadge" class="badge row-review-badge" :class="'badge-' + reviewStatus(account, today).tone">{{ reviewStatus(account, today).label }}</span
                         ><a
                           v-if="safeUrl(account.login_url)"
                           :href="safeUrl(account.login_url)"
@@ -576,6 +576,7 @@ export default {
     accessFilterLabels,
     sort: 'updated',
     mobileLayout: 'table',
+    showReviewBadge: false,
     today: todayString(),
     clock: null,
     tableResizeObserver: null,
