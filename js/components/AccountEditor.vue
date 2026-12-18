@@ -32,57 +32,58 @@
         </p>
         <fieldset :disabled="saving">
           <legend>基本情報</legend>
+          <p v-if="form.is_app_only" class="field-note editor-app-destination">保存先　アプリのみ</p>
           <span v-if="appStoreIconUrl" class="service-avatar editor-store-artwork" aria-hidden="true">
             <store-artwork :src="appStoreIconUrl">{{ form.service_name.slice(0, 1) }}</store-artwork>
           </span>
           <div class="form-grid">
-            <label class="field field-wide" :for="fieldId('service-name')"
-              ><span>サービス名 <span class="required-label">必須</span></span
-              ><input
-                :id="fieldId('service-name')"
-                v-model="form.service_name"
-                placeholder="例：Notion"
-                maxlength="200"
-                required
-                autofocus
-            /></label>
-            <div v-if="form.is_app_only" class="field field-wide">
-              <span>保存先　アプリのみ</span>
-              <button v-if="account?.is_app_only" class="button button-secondary" type="button"
+            <div class="form-grid editor-identity-grid field-wide">
+              <label class="field" :for="fieldId('service-name')">
+                <span>サービス名 <span class="required-label">必須</span></span>
+                <input
+                  :id="fieldId('service-name')"
+                  v-model="form.service_name"
+                  placeholder="例：Notion"
+                  maxlength="200"
+                  required
+                  autofocus
+                />
+              </label>
+              <label v-if="!form.is_app_only" class="field" :for="fieldId('login-url')">
+                <span>{{ addingWeb ? '同じアカウントで使うWebログインURL（必須）' : 'ログインURL' }}</span>
+                <input
+                  :id="fieldId('login-url')"
+                  v-model.trim="form.login_url"
+                  type="url"
+                  :required="addingWeb"
+                  placeholder="https://example.com/login"
+                  maxlength="2048"
+                />
+              </label>
+              <p v-if="addingWeb" class="field-wide field-note">必要に応じて保管場所などを変更し、保存すると「Web＋アプリ」としてアカウント一覧へ移動します。</p>
+              <label v-if="!form.is_app_only && !addingWeb" class="field-wide mobile-app-checkbox">
+                <input v-model="form.has_mobile_app" type="checkbox" />
+                <span>スマホアプリで利用できる</span>
+              </label>
+              <label v-if="form.has_mobile_app" class="field" :class="{ 'field-wide': !form.is_app_only }" :for="fieldId('account-app-store-url')">
+                <span>App StoreのURL（iPhoneのみ）</span>
+                <input
+                  :id="fieldId('account-app-store-url')"
+                  v-model.trim="form.app_store_url"
+                  type="url"
+                  placeholder="https://apps.apple.com/jp/app/…"
+                  maxlength="2048"
+                />
+              </label>
+              <button v-if="form.is_app_only && account?.is_app_only" class="button button-secondary" type="button"
                 @click="form.is_app_only = false">Web利用を追加</button>
-              <button v-else-if="account" class="text-button" type="button"
+              <button v-else-if="form.is_app_only && account" class="button button-secondary" type="button"
                 @click="form.is_app_only = false; form.has_mobile_app = account.has_mobile_app">アカウント一覧に戻す</button>
-            </div>
-            <label v-else class="field field-wide" :for="fieldId('login-url')"
-              ><span>{{ addingWeb ? '同じアカウントで使うWebログインURL（必須）' : 'ログインURL' }}</span
-              ><input
-                :id="fieldId('login-url')"
-                v-model.trim="form.login_url"
-                type="url"
-                :required="addingWeb"
-                placeholder="https://example.com/login"
-                maxlength="2048"
-            /></label>
-            <p v-if="addingWeb" class="field-wide field-note">必要に応じて保管場所などを変更し、保存すると「Web＋アプリ」としてアカウント一覧へ移動します。</p>
-            <label v-if="!form.is_app_only && !addingWeb" class="field-wide mobile-app-checkbox">
-              <input v-model="form.has_mobile_app" type="checkbox" />
-              <span>スマホアプリで利用できる</span>
-            </label>
-            <label v-if="form.has_mobile_app" class="field field-wide" :for="fieldId('account-app-store-url')">
-              <span>App StoreのURL（iPhoneのみ）</span>
-              <input
-                :id="fieldId('account-app-store-url')"
-                v-model.trim="form.app_store_url"
-                type="url"
-                placeholder="https://apps.apple.com/jp/app/…"
-                maxlength="2048"
-              />
-              <small class="field-note">iPhoneの一覧に「App Storeで見る」を表示します。インストール済みなら、App Storeで「開く」を押せます。</small>
-            </label>
-            <div v-if="account && form.has_mobile_app" class="field field-wide">
-              <button type="button" class="button button-secondary" @click="storePickerOpen = true">
+              <button v-if="account && form.has_mobile_app" type="button" class="button button-secondary"
+                :class="{ 'field-wide': !form.is_app_only }" @click="storePickerOpen = true">
                 App Storeでアイコンを探す
               </button>
+              <small v-if="form.has_mobile_app" class="field-note field-wide editor-app-hint">iPhoneの一覧に「App Storeで見る」を表示します。インストール済みなら、App Storeで「開く」を押せます。</small>
             </div>
             <button v-if="account && !account.is_app_only && !form.is_app_only && !form.login_url"
               type="button" class="button button-secondary field-wide"
