@@ -1,4 +1,4 @@
-import { safeUrl } from '../utils/ledger.js?v=14';
+import { safeUrl } from '../utils/ledger.js?v=15';
 import { parseAppStoreUrl } from '../utils/app-store-url.js?v=2';
 
 // 実機で起動を確認した公式HTTPSリンクだけを、OS別に登録します。

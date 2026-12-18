@@ -90,6 +90,8 @@ export function blankAccount() {
     is_app_only: false,
     login_id: '',
     registered_email: '',
+    registered_phone_carrier: '',
+    registered_phone_number: '',
     uses_social_login: null,
     social_login_account_id: null,
     second_social_login_account_id: null,
@@ -155,6 +157,13 @@ export function validateAccount(account, today = todayString(), previous = null)
   if (!account.service_name.trim()) return 'サービス名を入力してください。';
   if (account.service_name.trim().length > 200)
     return 'サービス名は200文字以内で入力してください。';
+  const phoneCarrier = account.registered_phone_carrier?.trim() ?? '';
+  const phoneNumber = account.registered_phone_number?.trim() ?? '';
+  if (phoneCarrier || phoneNumber) {
+    if (!phoneCarrier || phoneCarrier.length > 40 || phoneNumber.length > 30 ||
+        !/^0\d{9,10}$/.test(phoneNumber.replace(/[\s-]/g, '')))
+      return '登録電話番号を確認してください。';
+  }
   if (account.uses_social_login === true) {
     const first = account.social_login_account_id;
     const second = account.second_social_login_account_id;

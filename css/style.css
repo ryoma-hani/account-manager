@@ -945,6 +945,23 @@ button.summary-card:hover {
   text-overflow: ellipsis;
   margin-top: 3px;
 }
+.registered-phone-summary {
+  margin-top: 6px;
+  padding: 4px 6px;
+  border-left: 2px solid #6caa9d;
+  border-radius: 0 5px 5px 0;
+  background: #f5faf7;
+}
+.registered-phone-summary > * {
+  display: block;
+}
+.registered-phone-summary > strong {
+  color: var(--green);
+  font-weight: 600;
+}
+.registered-phone-summary > span:last-child {
+  font-size: 11px;
+}
 .social-login-summary {
   margin-top: 6px;
 }

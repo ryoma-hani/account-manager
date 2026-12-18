@@ -1,4 +1,4 @@
-import { blankAccount, todayString } from '../utils/ledger.js?v=14';
+import { blankAccount, todayString } from '../utils/ledger.js?v=15';
 
 function daysAgo(days) {
   const date = new Date();
@@ -110,11 +110,14 @@ export function demoAccounts() {
       'サンプルSNS',
       'SNS',
       'Bitwarden',
-      '認証アプリ',
+      'SMS::povo::080-0000-0000',
       '休眠',
       null,
       'SNS / 個人用',
-      { is_app_only: true, uses_social_login: true, social_login_account_id: 'sample-5' },
+      {
+        is_app_only: true, uses_social_login: true, social_login_account_id: 'sample-5',
+        registered_phone_carrier: '楽天モバイル', registered_phone_number: '090-0000-0000',
+      },
     ],
   ];
   return examples.map(
@@ -153,4 +156,11 @@ export function demoAccounts() {
       updated_at: `${daysAgo(index + 1)}T09:00:00+09:00`,
     }),
   );
+}
+
+export function demoPhoneLines() {
+  return [
+    { id: 'sample-phone-1', carrier: '楽天モバイル', phone_number: '090-0000-0000' },
+    { id: 'sample-phone-2', carrier: 'povo', phone_number: '080-0000-0000' },
+  ];
 }

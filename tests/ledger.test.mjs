@@ -291,6 +291,24 @@ test('パスキーの保管先はSMSやパスワード保管場所から独立�
     ['iCloudキーチェーン', 'Bitwarden']);
 });
 
+test('アプリの登録電話番号はSMSとは独立して保存し、Web利用追加でも保持する', () => {
+  const app = {
+    ...account, is_app_only: true, has_mobile_app: true, login_url: '',
+    registered_phone_carrier: '楽天モバイル', registered_phone_number: '090-0000-0000',
+    two_factor: 'SMS::povo::080-0000-0000',
+  };
+  assert.equal(accountPayload(account).registered_phone_number, '');
+  assert.equal(validateAccount(app), '');
+  assert.equal(accountPayload(app).registered_phone_number, '090-0000-0000');
+  assert.equal(accountPayload(app).registered_phone_carrier, '楽天モバイル');
+  assert.equal(accountPayload({ ...app, two_factor: 'なし' }).registered_phone_number, '090-0000-0000');
+  assert.equal(accountPayload({ ...app, registered_phone_number: '', registered_phone_carrier: '' }).two_factor, app.two_factor);
+  assert.equal(accountPayload({ ...app, is_app_only: false, login_url: 'https://example.com' }).registered_phone_number, '090-0000-0000');
+  assert.ok(validateAccount({ ...app, registered_phone_number: '' }));
+  assert.ok(validateAccount({ ...app, registered_phone_carrier: '' }));
+  assert.ok(validateAccount({ ...app, registered_phone_number: 'invalid' }));
+});
+
 test('選択肢から削除しても既存の値を編集でき、初期値の参照を共有しない', () => {
   const options = normalizeOptions({
     category: ['  個人  ', '個人', '', 42],

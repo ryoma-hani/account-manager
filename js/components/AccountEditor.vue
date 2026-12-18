@@ -122,6 +122,21 @@
               </label>
               <small v-if="!socialAccounts.length" class="field-note field-wide">LINE、Apple、Yahoo! JAPAN、Facebook、X、Googleのアカウントを先に台帳に登録してください。</small>
             </template>
+            <label v-if="form.has_mobile_app || form.registered_phone_number" class="field field-wide" :for="fieldId('registered-phone')">
+              <span>登録電話番号</span>
+              <select :id="fieldId('registered-phone')" v-model="registeredPhoneSelection">
+                <option value="">未登録</option>
+                <option v-if="registeredPhoneSelection === 'saved'" value="saved">
+                  {{ form.registered_phone_carrier }} · {{ form.registered_phone_number }}（保存済み）
+                </option>
+                <option v-for="line in phoneLines" :key="line.id" :value="line.id">
+                  {{ line.carrier }} · {{ line.phone_number }}
+                </option>
+              </select>
+              <small v-if="!phoneLines.length" class="factor-detail-help">
+                先にワークスペースの「電話番号」で携帯会社と番号を登録してください。
+              </small>
+            </label>
           </div>
         </fieldset>
         <details v-if="showSocialLoginServices" class="editor-social-services" :open="socialLoginServicesOpen">
@@ -505,6 +520,21 @@ export default {
     },
     addingWeb() {
       return this.account?.is_app_only && !this.form.is_app_only;
+    },
+    registeredPhoneSelection: {
+      get() {
+        if (!this.form.registered_phone_number) return '';
+        const line = this.phoneLines.find((item) =>
+          item.carrier === this.form.registered_phone_carrier &&
+          item.phone_number === this.form.registered_phone_number);
+        return line?.id ?? 'saved';
+      },
+      set(id) {
+        if (id === 'saved') return;
+        const line = this.phoneLines.find((item) => item.id === id);
+        this.form.registered_phone_carrier = line?.carrier ?? '';
+        this.form.registered_phone_number = line?.phone_number ?? '';
+      },
     },
     socialLoginServices() {
       if (!this.account?.id) return [];

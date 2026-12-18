@@ -16,19 +16,19 @@ try {
     { errorMessage },
     ledger,
     { freshOptions, normalizeOptions },
-    { demoAccounts },
+    { demoAccounts, demoPhoneLines },
     { popularSites, popularApps, suggestAccountClassification },
     { readExtensionDraft },
     { readAppStoreDraft },
     { lookupAppStoreApp },
   ] = await Promise.all([
-    import('./sfc-loader.js?v=21'),
+    import('./sfc-loader.js?v=22'),
     import('./services/auth.js?v=2'),
-    import('./services/accounts.js?v=16'),
+    import('./services/accounts.js?v=17'),
     import('./services/supabase.js'),
-    import('./utils/ledger.js?v=14'),
+    import('./utils/ledger.js?v=15'),
     import('./config/options.js?v=5'),
-    import('./services/demo.js?v=17'),
+    import('./services/demo.js?v=18'),
     import('./config/site-catalog.js?v=8'),
     import('./utils/extension-draft.js?v=7'),
     import('./utils/app-store-draft.js?v=6'),
@@ -219,7 +219,7 @@ try {
         this.resetWorkspace();
         this.isDemo = true;
         this.accounts = demoAccounts();
-        this.phoneLines = [];
+        this.phoneLines = demoPhoneLines();
         this.booting = false;
         this.openExtensionDraft();
         this.openAppStoreDraft();

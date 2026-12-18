@@ -320,6 +320,11 @@
                       :title="account.registered_email"
                       >{{ account.registered_email }}</span
                     >
+                    <div v-if="account.registered_phone_number" class="cell-secondary registered-phone-summary">
+                      <strong>登録電話番号</strong>
+                      <span>{{ account.registered_phone_carrier }}</span>
+                      <span>{{ account.registered_phone_number }}</span>
+                    </div>
                     <div v-if="account.uses_social_login === true" class="cell-secondary social-login-summary">
                       <span>ソーシャルログイン</span>
                       <ul class="social-login-accounts" aria-label="ソーシャルログインに使うアカウント">
