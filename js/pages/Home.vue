@@ -320,11 +320,6 @@
                       :title="account.registered_email"
                       >{{ account.registered_email }}</span
                     >
-                    <div v-if="account.registered_phone_number" class="cell-secondary registered-phone-summary">
-                      <strong>登録電話番号</strong>
-                      <span>{{ account.registered_phone_carrier }}</span>
-                      <span>{{ account.registered_phone_number }}</span>
-                    </div>
                     <div v-if="account.uses_social_login === true" class="cell-secondary social-login-summary">
                       <span>ソーシャルログイン</span>
                       <ul class="social-login-accounts" aria-label="ソーシャルログインに使うアカウント">
@@ -373,6 +368,10 @@
                       target="_blank"
                       rel="noopener noreferrer"
                     ><span>App Storeで見る（iPhoneのみ）</span><app-icon name="external" :size="12" /></a>
+                    <div v-if="account.registered_phone_number" class="cell-secondary registered-phone-summary">
+                      <span>登録電話番号</span>
+                      <span>{{ account.registered_phone_carrier }} {{ account.registered_phone_number }}</span>
+                    </div>
                   </td>
                   <td class="storage-cell" data-label="保管場所">
                     <div v-if="storageLinkFor(account)" class="storage-links">
