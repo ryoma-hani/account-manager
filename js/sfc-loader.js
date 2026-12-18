@@ -1,10 +1,10 @@
-import * as ledger from './utils/ledger.js?v=15';
+import * as ledger from './utils/ledger.js?v=16';
 import * as appStore from './services/app-store.js?v=3';
 import * as appStoreUrl from './utils/app-store-url.js?v=2';
 import * as optionsConfig from './config/options.js?v=5';
 import * as twoFactor from './utils/two-factor.js';
 import * as storageLinksConfig from './config/storage-links.js?v=2';
-import * as mobileAppLinks from './config/mobile-app-links.js?v=11';
+import * as mobileAppLinks from './config/mobile-app-links.js?v=12';
 import * as auth from './services/auth.js?v=2';
 
 const base = new URL('../', import.meta.url);

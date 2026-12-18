@@ -128,6 +128,10 @@ export function accountPayload(account) {
   return payload;
 }
 
+export function duplicateAccountDraft(account) {
+  return { ...accountPayload(account), last_reviewed_on: '', storage_item: '' };
+}
+
 const socialProviderNames = /(?:^|[^a-z0-9])(?:line|ライン|apple|アップル|yahoo!?\s*japan|ヤフー(?:ジャパン)?|facebook|フェイスブック|x|twitter|google|グーグル)(?:\s*(?:の|旧)?\s*(?:アカウント|account|id|垢)|\s*\(旧?(?:twitter|x)|$)/;
 const socialProviderHosts = [
   'access.line.me',

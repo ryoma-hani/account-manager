@@ -1,4 +1,4 @@
-import { blankAccount, todayString } from '../utils/ledger.js?v=15';
+import { blankAccount, todayString } from '../utils/ledger.js?v=16';
 
 function daysAgo(days) {
   const date = new Date();

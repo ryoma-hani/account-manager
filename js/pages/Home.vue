@@ -448,6 +448,14 @@
                       >
                         <app-icon name="edit" :size="16" /></button
                       ><button
+                        class="icon-button duplicate-button"
+                        :disabled="saving"
+                        :aria-label="account.service_name + 'を複製'"
+                        title="複製"
+                        @click="$emit('duplicate', account)"
+                      >
+                        <app-icon name="copy" :size="15" /><span>複製</span></button
+                      ><button
                         class="icon-button danger-hover"
                         :disabled="saving"
                         :aria-label="account.service_name + 'を台帳から削除'"
@@ -523,7 +531,7 @@ export default {
     loadError: String,
     saving: Boolean,
   },
-  emits: ['create', 'edit', 'delete', 'review', 'retry', 'copy'],
+  emits: ['create', 'edit', 'duplicate', 'delete', 'review', 'retry', 'copy'],
   data: () => ({
     filters: defaultFilters(),
     accessFilterLabels,

@@ -12,6 +12,7 @@ import {
   validateAccount,
   blankAccount,
   accountPayload,
+  duplicateAccountDraft,
   accountPurposeType,
   choicesFor,
 } from '../js/utils/ledger.js';
@@ -253,6 +254,31 @@ test('保存対象をホワイトリスト化し、空の点検日はnullにす�
   assert.equal(payload.last_reviewed_on, null);
   assert.equal(payload.has_mobile_app, false);
   assert.equal(accountPayload({ ...account, has_mobile_app: true }).has_mobile_app, true);
+});
+
+test('複製の下書きは登録情報を引き継いで新規登録にし、パス更新日を空欄にする', () => {
+  const original = {
+    ...account,
+    id: 'original', user_id: 'owner', updated_at: '2026-12-01', created_at: '2026-11-01',
+    login_url: '', is_app_only: true, has_mobile_app: true,
+    app_store_url: 'https://apps.apple.com/jp/app/id1156875272',
+    app_store_icon_url: 'https://is1-ssl.mzstatic.com/image/thumb/example.png',
+    uses_social_login: true, social_login_account_id: 'personal', second_social_login_account_id: 'work',
+    registered_phone_carrier: '楽天モバイル', registered_phone_number: '090-0000-0000',
+    two_factor: 'SMS::povo::080-0000-0000', storage_item: '旧保管先項目名',
+    last_reviewed_on: '2026-11-20', purpose_description: '用途の説明', notes: 'メモ',
+  };
+  const draft = duplicateAccountDraft(original);
+  assert.deepEqual(draft, { ...accountPayload(original), last_reviewed_on: '', storage_item: '' });
+  for (const key of ['id', 'user_id', 'updated_at', 'created_at']) assert.equal(key in draft, false);
+  assert.equal(validateAccount(draft), '');
+  assert.equal(accountPayload(draft).last_reviewed_on, null);
+  const web = duplicateAccountDraft({ ...original, is_app_only: false, has_mobile_app: true, login_url: 'https://example.com/login' });
+  assert.equal(web.login_url, 'https://example.com/login');
+  assert.equal(web.is_app_only, false);
+  draft.login_id = 'changed';
+  assert.equal(original.login_id, account.login_id);
+  assert.equal(original.last_reviewed_on, '2026-11-20');
 });
 
 test('Webとアプリの併用は両方の利用方法に含める', () => {

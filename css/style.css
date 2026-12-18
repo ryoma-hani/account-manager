@@ -738,7 +738,7 @@ button.summary-card:hover {
   width: 225px;
 }
 .accounts-table .actions-column {
-  width: 108px;
+  width: 156px;
 }
 .accounts-table th {
   color: #64766a;
@@ -1071,6 +1071,14 @@ button.summary-card:hover {
   width: 24px;
   height: 27px;
   padding: 3px;
+}
+.account-actions .duplicate-button {
+  width: auto;
+  min-width: 54px;
+  gap: 3px;
+  padding-inline: 5px;
+  font-size: 10px;
+  color: var(--green);
 }
 .table-footer {
   padding: 15px 23px;
@@ -2412,7 +2420,7 @@ dialog::backdrop {
     --service-column-width: clamp(120px, 38vw, 148px);
   }
   .accounts-table .actions-column {
-    width: 152px;
+    width: 224px;
   }
   .table-scroll-controls .icon-button {
     width: 44px;
@@ -2438,6 +2446,11 @@ dialog::backdrop {
     width: 44px;
     height: 44px;
     background: #f7faf8;
+  }
+  .account-actions .duplicate-button {
+    width: auto;
+    min-width: 66px;
+    padding-inline: 7px;
   }
   .mobile-layout-control {
     display: flex;

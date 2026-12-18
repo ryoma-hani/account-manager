@@ -13,7 +13,7 @@
         </button>
         <span v-else class="eyebrow">アカウント情報</span>
         <h2 :id="fieldId('editor-title')">
-          {{ addingWeb ? 'Web利用を追加' : account ? '登録情報を編集' : form.is_app_only ? 'アプリを追加' : 'アカウントを追加' }}
+          {{ duplicateSourceName ? '複製して追加' : addingWeb ? 'Web利用を追加' : account ? '登録情報を編集' : form.is_app_only ? 'アプリを追加' : 'アカウントを追加' }}
         </h2>
       </div>
       <button
@@ -27,7 +27,8 @@
     </header>
     <form @submit.prevent="submit">
       <div class="editor-content">
-        <p class="editor-intro">
+        <p v-if="duplicateSourceName" class="editor-intro">複製元　{{ duplicateSourceName }}</p>
+        <p v-else class="editor-intro">
           登録先の情報と、パスワードを探すための場所を記録します。
         </p>
         <fieldset :disabled="saving">
@@ -79,8 +80,8 @@
                 @click="form.is_app_only = false">Web利用を追加</button>
               <button v-else-if="form.is_app_only && account" class="button button-secondary" type="button"
                 @click="form.is_app_only = false; form.has_mobile_app = account.has_mobile_app">アカウント一覧に戻す</button>
-              <button v-if="account && form.has_mobile_app" type="button" class="button button-secondary"
-                :class="{ 'field-wide': !form.is_app_only }" @click="storePickerOpen = true">
+              <button v-if="(account || duplicateSourceName) && form.has_mobile_app" type="button" class="button button-secondary"
+                :class="{ 'field-wide': !form.is_app_only || !account }" @click="storePickerOpen = true">
                 App Storeでアイコンを探す
               </button>
               <small v-if="form.has_mobile_app" class="field-note field-wide editor-app-hint">iPhoneの一覧に「App Storeで見る」を表示します。インストール済みなら、App Storeで「開く」を押せます。</small>
@@ -228,7 +229,7 @@
                 autocapitalize="none"
                 :maxlength="twoFactorEmailMaxLength"
                 placeholder="you@example.com"
-                :required="account?.two_factor !== emailTwoFactorMethod"
+                :required="initialTwoFactor !== emailTwoFactorMethod"
               />
             </label>
             <template v-if="form.two_factor === '認証アプリ'">
@@ -379,6 +380,8 @@
           {{
             saving
               ? '保存しています…'
+              : duplicateSourceName
+                ? '複製して追加'
               : addingWeb
                 ? '保存してアカウント一覧へ移動'
               : account && form.is_app_only && !account.is_app_only
@@ -453,6 +456,7 @@ export default {
     account: Object,
     accounts: { type: Array, required: true },
     initialValues: Object,
+    duplicateSourceName: String,
     parentName: String,
     readSocialServicesOpen: Function,
     writeSocialServicesOpen: Function,
@@ -471,9 +475,8 @@ export default {
     const socialLoginServicesKey = this.account?.id
       ? `account-manager.social-login-services.${this.account.id}` : null;
     const { appStoreGenre, ...initialFields } = this.initialValues ?? {};
-    const parsed = parseTwoFactor(
-      this.account?.two_factor ?? this.initialValues?.two_factor,
-    );
+    const initialTwoFactor = this.account?.two_factor ?? this.initialValues?.two_factor ?? '';
+    const parsed = parseTwoFactor(initialTwoFactor);
     const matchingLine = this.phoneLines.find(
       (line) =>
         line.carrier === parsed.carrier &&
@@ -497,14 +500,15 @@ export default {
       },
       // 入力欄を再表示するときは true にする。保存済みの状態は form に引き継ぐ。
       showStatusField: false,
-      categorySelected: false,
-      purposeTypeSelected: false,
+      categorySelected: !!this.duplicateSourceName,
+      purposeTypeSelected: !!this.duplicateSourceName,
       authenticatorApps,
       emailTwoFactorMethod,
       twoFactorEmailMaxLength,
       twoFactorEmail: parsed.email ?? '',
       twoFactorPhoneLineId: matchingLine?.id ?? '',
-      savedSmsLabel: this.account && parsed.method === 'SMS' && !matchingLine
+      initialTwoFactor,
+      savedSmsLabel: initialTwoFactor && parsed.method === 'SMS' && !matchingLine
         ? (parsed.phoneNumber ? [parsed.carrier, parsed.phoneNumber].join(' · ') : '番号未登録（現在の設定）')
         : '',
       authenticatorChoice: knownApp ? parsed.appName : parsed.appName ? 'other' : '',
@@ -557,7 +561,8 @@ export default {
         { key: first, label: 'ログインに使うアカウント（1つ目）', otherId: this.form[second] },
         { key: second, label: 'ログインに使うアカウント（2つ目・任意）', otherId: this.form[first] },
       ].map((field) => {
-        const saved = this.accounts.find((item) => item.id === this.account?.[field.key]);
+        const savedId = this.account?.[field.key] ?? this.initialValues?.[field.key];
+        const saved = this.accounts.find((item) => item.id === savedId);
         const accounts = saved && !this.socialAccounts.includes(saved)
           ? [saved, ...this.socialAccounts] : this.socialAccounts;
         return { ...field, accounts };
@@ -700,12 +705,12 @@ export default {
         const line = this.phoneLines.find(
           (item) => item.id === this.twoFactorPhoneLineId,
         );
-        if (!line && this.savedSmsLabel) value.two_factor = this.account.two_factor;
+        if (!line && this.savedSmsLabel) value.two_factor = this.initialTwoFactor;
         else if (!line) this.validation = 'SMSを受け取る電話番号を選択してください。';
         else value.two_factor = `SMS::${line.carrier}::${line.phone_number}`;
       }
       if (!this.validation && value.two_factor === emailTwoFactorMethod &&
-          (this.twoFactorEmail || this.account?.two_factor !== emailTwoFactorMethod)) {
+          (this.twoFactorEmail || this.initialTwoFactor !== emailTwoFactorMethod)) {
         const email = this.twoFactorEmail.trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
           this.validation = '認証メールの受け取り先を確認してください。';
@@ -714,7 +719,7 @@ export default {
         else value.two_factor = `${emailTwoFactorMethod}::${email}`;
       }
       if (!this.validation && value.two_factor === '認証アプリ' &&
-          (this.authenticatorChoice || this.account?.two_factor !== '認証アプリ')) {
+          (this.authenticatorChoice || this.initialTwoFactor !== '認証アプリ')) {
         const appName =
           this.authenticatorChoice === 'other'
             ? this.customAuthenticator.trim()
