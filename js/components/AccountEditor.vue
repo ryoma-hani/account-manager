@@ -98,13 +98,6 @@
                 maxlength="500"
                 autocomplete="off"
             /></label>
-            <label class="field social-account-toggle">
-              <input v-model="form.is_social_login_account" type="checkbox" :disabled="saving" />
-              <span class="social-account-toggle-copy">
-                <strong>ソーシャルログイン用</strong>
-                <small>ほかの登録でログイン先として選べます</small>
-              </span>
-            </label>
             <label class="field" :for="fieldId('uses-social-login')">
               <span>ソーシャルログインの利用</span>
               <select :id="fieldId('uses-social-login')" v-model="form.uses_social_login">
@@ -360,10 +353,17 @@
           </details>
         </fieldset>
         <div class="editor-review">
-          <span>現在の点検状況</span
-          ><span class="badge" :class="'badge-' + review.tone">{{
-            review.label || 'サービス名を入力してください'
-          }}</span>
+          <div class="editor-review-status">
+            <span>現在の点検状況</span>
+            <span class="badge" :class="'badge-' + review.tone">{{ review.label || 'サービス名を入力してください' }}</span>
+          </div>
+          <label class="social-account-toggle">
+            <input v-model="form.is_social_login_account" type="checkbox" :disabled="saving" />
+            <span class="social-account-toggle-copy">
+              <strong>ソーシャルログイン用</strong>
+              <small>ほかの登録でログイン先として選べます</small>
+            </span>
+          </label>
         </div>
         <p v-if="account" class="field-note">
           情報の更新日：{{

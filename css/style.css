@@ -1916,11 +1916,29 @@ dialog::backdrop {
   background: #f8faf8;
   border-radius: 7px;
   padding: 12px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   font-size: 11px;
   color: #91a095;
+}
+.editor-review-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.editor-review .social-account-toggle {
+  min-height: 38px;
+  padding: 6px 9px;
+}
+.editor-review .social-account-toggle-copy strong {
+  font-size: 10px;
+}
+.editor-review .social-account-toggle-copy small {
+  max-width: 220px;
 }
 .dialog-footer {
   padding: 17px 28px;
