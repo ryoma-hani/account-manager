@@ -121,7 +121,19 @@
                   >{{ item.service_name }}</option>
                 </select>
               </label>
-              <small v-if="!socialAccounts.length" class="field-note field-wide">LINE、Apple、Yahoo! JAPAN、Facebook、X、Googleのアカウントを先に台帳に登録してください。</small>
+              <div class="field field-wide social-account-add">
+                <label :for="fieldId('new-social-account-provider')">新しいログイン用アカウント</label>
+                <div class="social-account-add-controls">
+                  <select :id="fieldId('new-social-account-provider')" v-model="newSocialProvider">
+                    <option value="">サービスを選択</option>
+                    <option v-for="provider in socialProviders" :key="provider.name" :value="provider.name">{{ provider.name }}</option>
+                  </select>
+                  <button class="button button-secondary" type="button" :disabled="!newSocialProvider || saving" @click="addSocialAccount">
+                    アカウントを追加
+                  </button>
+                </div>
+                <small class="field-note">選んだサービスの登録画面を開きます。保存すると、この画面の選択肢に追加されます。</small>
+              </div>
             </template>
             <label v-if="form.has_mobile_app || form.registered_phone_number" class="field field-wide" :for="fieldId('registered-phone')">
               <span>登録電話番号</span>
@@ -466,7 +478,7 @@ export default {
     saving: Boolean,
     error: String,
   },
-  emits: ['close', 'save', 'open-related'],
+  emits: ['close', 'save', 'open-related', 'create-social-account'],
   setup() {
     const prefix = useId();
     return { fieldId: (name) => `${prefix}-${name}` };
@@ -488,6 +500,8 @@ export default {
       socialLoginServicesOpen: socialLoginServicesInitiallyOpen(socialLoginServicesKey),
       socialLoginServicesRevision: 0,
       socialLoginServicesError: '',
+      newSocialProvider: '',
+      socialProviders,
       appStoreGenre,
       storePickerOpen: false,
       iconAppId: parseAppStoreUrl((this.initialValues ?? this.account)?.app_store_url)?.id,
@@ -625,6 +639,12 @@ export default {
     this.$refs.dialog?.close();
   },
   methods: {
+      addSocialAccount() {
+        const provider = socialProviders.find((item) => item.name === this.newSocialProvider);
+        if (!provider) return;
+        this.$emit('create-social-account', provider);
+        this.newSocialProvider = '';
+      },
     displayDate,
     async syncSocialLoginServices() {
       const revision = this.socialLoginServicesRevision;
@@ -734,4 +754,13 @@ export default {
     },
   },
 };
+
+const socialProviders = [
+  { name: 'LINE', url: 'https://access.line.me/' },
+  { name: 'Apple', url: 'https://account.apple.com/' },
+  { name: 'Yahoo! JAPAN', url: 'https://login.yahoo.co.jp/' },
+  { name: 'Facebook', url: 'https://www.facebook.com/' },
+  { name: 'X', url: 'https://x.com/' },
+  { name: 'Google', url: 'https://accounts.google.com/' },
+];
 </script>

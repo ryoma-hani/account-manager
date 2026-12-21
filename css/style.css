@@ -1757,6 +1757,18 @@ dialog::backdrop {
 .field-wide {
   grid-column: 1 / -1;
 }
+.social-account-add-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.social-account-add-controls .button {
+  min-height: 42px;
+}
+.social-account-add .field-note {
+  margin-top: 2px;
+}
 .editor-identity-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

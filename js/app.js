@@ -373,7 +373,20 @@ try {
           this.editors.splice(openIndex + 1);
           return;
         }
-        this.editors.push({ account, initialValues: null, error: '' });
+        this.editors.push({ key: crypto.randomUUID(), account, initialValues: null, error: '' });
+      },
+      createSocialAccount(provider) {
+        if (!provider || this.loading || this.loadError || this.saving) return;
+        this.editors.push({
+          key: crypto.randomUUID(),
+          account: null,
+          initialValues: {
+            service_name: `${provider.name}アカウント`,
+            login_url: provider.url,
+          },
+          duplicateSourceName: '',
+          error: '',
+        });
       },
       duplicateAccount(account) {
         if (this.loading || this.loadError || this.saving || this.editorOpen) return;
@@ -449,7 +462,7 @@ try {
       },
       openNewAccount(initialValues, duplicateSourceName = '') {
         this.sitePickerOpen = false;
-        this.editors = [{ account: null, initialValues, duplicateSourceName, error: '' }];
+        this.editors = [{ key: crypto.randomUUID(), account: null, initialValues, duplicateSourceName, error: '' }];
       },
       openEditorManually(serviceName = '') {
         this.openEditorForSite({
