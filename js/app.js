@@ -27,7 +27,7 @@ try {
     import('./services/accounts.js?v=20'),
     import('./services/supabase.js'),
     import('./utils/ledger.js?v=17'),
-    import('./config/options.js?v=5'),
+    import('./config/options.js?v=6'),
     import('./services/demo.js?v=20'),
     import('./config/site-catalog.js?v=8'),
     import('./utils/extension-draft.js?v=7'),

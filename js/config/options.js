@@ -62,9 +62,12 @@ export const defaultOptions = Object.freeze({
 });
 
 export function freshOptions() {
-  return Object.fromEntries(
+  return {
+    ...Object.fromEntries(
     optionFields.map(({ key }) => [key, [...defaultOptions[key]]]),
-  );
+    ),
+    social_login_account_ids: [],
+  };
 }
 
 export function normalizeStorageLocation(value) {
@@ -76,6 +79,9 @@ export function normalizeStorageLocation(value) {
 
 export function normalizeOptions(value) {
   const result = freshOptions();
+  result.social_login_account_ids = Array.isArray(value?.social_login_account_ids)
+    ? [...new Set(value.social_login_account_ids.filter((id) => typeof id === 'string' && id.trim()).map((id) => id.trim()))]
+    : [];
   for (const { key } of optionFields) {
     if (Array.isArray(value?.[key])) {
       const cleaned = [

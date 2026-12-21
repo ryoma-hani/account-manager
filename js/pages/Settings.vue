@@ -79,6 +79,18 @@
         </div>
       </section>
       <section class="settings-panel">
+        <h2>ソーシャルログイン用アカウント</h2>
+        <p class="subtle">候補にしたい登録済みアカウントを選びます。Web一覧・アプリのみ一覧の両方が対象です。</p>
+        <p v-if="!accounts?.length" class="settings-help">先にアカウント一覧または「アプリのみ」にアカウントを登録してください。</p>
+        <div v-else class="social-account-settings-list">
+          <label v-for="account in accounts" :key="account.id" class="social-account-settings-item">
+            <input v-model="draft.social_login_account_ids" type="checkbox" :value="account.id" :disabled="saving" />
+            <span>{{ account.service_name }}</span>
+            <small>{{ account.is_app_only ? 'アプリのみ' : 'Web' }}</small>
+          </label>
+        </div>
+      </section>
+      <section class="settings-panel">
         <h2>ログインパスワード</h2>
         <p class="subtle">
           このアプリにログインするためのパスワードを変更します。台帳に登録した各サービスのパスワードには影響しません。
@@ -187,7 +199,7 @@ export default {
   data() {
     return {
       optionFields,
-      draft: this.toDraft(this.options),
+      draft: this.toDraft(this.options, this.accounts),
       validation: '',
       newPassword: '',
       confirmPassword: '',
@@ -199,7 +211,7 @@ export default {
     dirty() {
       return (
         JSON.stringify(this.draft) !==
-        JSON.stringify(this.toDraft(this.options))
+        JSON.stringify(this.toDraft(this.options, this.accounts))
       );
     },
   },
@@ -213,16 +225,21 @@ export default {
     options: {
       deep: true,
       handler(value) {
-        this.draft = this.toDraft(value);
+        this.draft = this.toDraft(value, this.accounts);
         this.validation = '';
       },
     },
+    accounts: { deep: true, handler() { this.draft = this.toDraft(this.options, this.accounts); } },
   },
   methods: {
-    toDraft(options) {
-      return Object.fromEntries(
+    toDraft(options, accounts = []) {
+      const result = Object.fromEntries(
         optionFields.map(({ key }) => [key, options[key].join('\n')]),
       );
+      result.social_login_account_ids = Array.isArray(options.social_login_account_ids)
+        ? [...options.social_login_account_ids]
+        : accounts.filter((account) => /line|apple|yahoo|facebook|twitter|\bx\b|google|ライン|アップル|ヤフー|フェイスブック|グーグル/i.test(account.service_name)).map((account) => account.id);
+      return result;
     },
     splitOptions(value) {
       return [
@@ -235,7 +252,7 @@ export default {
       ];
     },
     resetDefaults() {
-      this.draft = this.toDraft(freshOptions());
+      this.draft = this.toDraft(freshOptions(), this.accounts);
       this.validation = '';
     },
     changePassword() {
@@ -262,6 +279,7 @@ export default {
           this.splitOptions(this.draft[key]),
         ]),
       );
+      result.social_login_account_ids = [...new Set(this.draft.social_login_account_ids)];
       for (const { key, label } of optionFields) {
         if (!result[key].length) {
           this.validation = label + 'の選択肢を1つ以上入力してください。';

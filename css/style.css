@@ -2005,6 +2005,29 @@ dialog::backdrop {
   background: #fff;
   margin-bottom: 24px;
 }
+.social-account-settings-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.social-account-settings-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid #e0e9e3;
+  border-radius: 10px;
+  color: #355347;
+}
+.social-account-settings-item span {
+  overflow-wrap: anywhere;
+}
+.social-account-settings-item small {
+  color: #819186;
+}
 .settings-panel h2 {
   margin-bottom: 12px;
   font-size: 14px;
