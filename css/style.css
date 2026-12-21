@@ -2025,8 +2025,8 @@ dialog::backdrop {
 }
 .social-account-settings-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
   margin-top: 10px;
 }
 .social-account-settings-groups {
@@ -2088,6 +2088,9 @@ dialog::backdrop {
   overflow-wrap: anywhere;
 }
 .social-account-settings-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #304c3e;
   font-size: 11px;
 }
