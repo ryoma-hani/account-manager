@@ -2025,8 +2025,8 @@ dialog::backdrop {
 }
 .social-account-settings-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 9px;
   margin-top: 10px;
 }
 .social-account-settings-groups {
@@ -2052,7 +2052,7 @@ dialog::backdrop {
   align-items: center;
   gap: 11px;
   min-width: 0;
-  padding: 12px 14px;
+  padding: 11px 13px;
   border: 1px solid #e0e9e3;
   border-radius: 10px;
   background: #fff;

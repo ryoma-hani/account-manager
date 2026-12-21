@@ -92,8 +92,6 @@
                 </span>
                 <div class="social-account-settings-copy">
                   <strong>{{ account.service_name }}</strong>
-                  <span v-if="account.login_id">{{ account.login_id }}</span>
-                  <small>{{ account.login_url || 'Web URL未登録' }}</small>
                 </div>
                 <span class="social-account-settings-kind">Web</span>
               </article>
@@ -108,8 +106,6 @@
                 </span>
                 <div class="social-account-settings-copy">
                   <strong>{{ account.service_name }}</strong>
-                  <span v-if="account.login_id">{{ account.login_id }}</span>
-                  <small>{{ account.app_store_url || 'アプリ情報' }}</small>
                 </div>
                 <span class="social-account-settings-kind app">アプリ</span>
               </article>
