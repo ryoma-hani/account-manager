@@ -2123,6 +2123,26 @@ dialog::backdrop {
   .social-account-settings-list {
     grid-template-columns: minmax(0, 1fr);
   }
+  .editor-review {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .editor-review-status {
+    flex-wrap: nowrap;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .editor-review-status .badge {
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+  .editor-review .social-account-toggle {
+    gap: 6px;
+    padding-inline: 7px;
+  }
+  .editor-review .social-account-toggle-copy small {
+    display: none;
+  }
 }
 .social-account-toggle {
   display: flex;
