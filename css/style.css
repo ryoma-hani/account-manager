@@ -1913,17 +1913,17 @@ dialog::backdrop {
   margin-top: 1px;
 }
 .editor-review {
-  background: #f8faf8;
-  border-radius: 7px;
-  padding: 12px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: 16px;
   align-items: center;
   font-size: 11px;
   color: #91a095;
 }
 .editor-review-status {
+  background: #f8faf8;
+  border-radius: 7px;
+  padding: 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
