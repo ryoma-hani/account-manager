@@ -98,9 +98,12 @@
                 maxlength="500"
                 autocomplete="off"
             /></label>
-            <label class="field-wide social-account-toggle">
+            <label class="field social-account-toggle">
               <input v-model="form.is_social_login_account" type="checkbox" :disabled="saving" />
-              <span>このアカウントをソーシャルログイン用アカウントとして使う</span>
+              <span class="social-account-toggle-copy">
+                <strong>ソーシャルログイン用</strong>
+                <small>ほかの登録でログイン先として選べます</small>
+              </span>
             </label>
             <label class="field" :for="fieldId('uses-social-login')">
               <span>ソーシャルログインの利用</span>

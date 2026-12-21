@@ -2032,7 +2032,45 @@ dialog::backdrop {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
+  min-height: 43px;
+  padding: 8px 12px;
+  border: 1px solid #dce7e0;
+  border-radius: 9px;
+  background: #f8fbf9;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.social-account-toggle:focus-within {
+  border-color: #4b9d85;
+  box-shadow: 0 0 0 3px rgb(75 157 133 / 12%);
+}
+.social-account-toggle:has(input:checked) {
+  border-color: #8ab9a5;
+  background: #eff7f2;
+}
+.social-account-toggle input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--green);
+}
+.social-account-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.social-account-toggle-copy strong {
+  color: #355347;
+  font-size: 11px;
+  font-weight: 600;
+}
+.social-account-toggle-copy small {
+  color: #819186;
+  font-size: 9px;
+  line-height: 1.4;
 }
 .settings-panel h2 {
   margin-bottom: 12px;
