@@ -2143,6 +2143,10 @@ dialog::backdrop {
   .editor-review .social-account-toggle-copy small {
     display: none;
   }
+  .editor-review .social-account-toggle-copy strong {
+    white-space: nowrap;
+    font-size: 9px;
+  }
 }
 .social-account-toggle {
   display: flex;

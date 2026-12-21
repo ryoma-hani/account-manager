@@ -360,8 +360,8 @@
           <label class="social-account-toggle">
             <input v-model="form.is_social_login_account" type="checkbox" :disabled="saving" />
             <span class="social-account-toggle-copy">
-              <strong>ソーシャルログイン用</strong>
-              <small>ほかの登録でログイン先として選べます</small>
+              <strong>ソーシャル用</strong>
+              <small>ログイン先に設定できます</small>
             </span>
           </label>
         </div>
