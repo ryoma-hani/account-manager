@@ -2027,24 +2027,89 @@ dialog::backdrop {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 10px;
+}
+.social-account-settings-groups {
+  display: grid;
+  gap: 20px;
+}
+.social-account-settings-group h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: #476454;
+  font-size: 11px;
+}
+.social-account-settings-group h3 span {
+  color: #91a095;
+  font-size: 9px;
+  font-weight: 400;
 }
 .social-account-settings-item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   min-width: 0;
-  padding: 11px 13px;
+  padding: 12px 14px;
   border: 1px solid #e0e9e3;
   border-radius: 10px;
+  background: #fff;
   color: #355347;
 }
-.social-account-settings-item span {
+.social-account-settings-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #edf4ef;
+  color: #54846d;
+  font-size: 16px;
+  font-weight: 700;
+}
+.social-account-settings-avatar .store-artwork,
+.social-account-settings-avatar .website-artwork {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.social-account-settings-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.social-account-settings-copy strong,
+.social-account-settings-copy span,
+.social-account-settings-copy small {
   overflow-wrap: anywhere;
 }
-.social-account-settings-item small {
+.social-account-settings-copy strong {
+  color: #304c3e;
+  font-size: 11px;
+}
+.social-account-settings-copy span {
+  color: #61776a;
+  font-size: 9px;
+}
+.social-account-settings-copy small {
   color: #819186;
+  font-size: 8px;
+}
+.social-account-settings-kind {
+  padding: 4px 7px;
+  border-radius: 20px;
+  background: #edf4ef;
+  color: #587663;
+  font-size: 8px;
+  white-space: nowrap;
+}
+.social-account-settings-kind.app {
+  background: #f2effa;
+  color: #78659f;
 }
 .social-account-toggle {
   display: flex;

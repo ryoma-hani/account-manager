@@ -82,11 +82,39 @@
         <h2>ソーシャルログイン用アカウント</h2>
         <p class="subtle">各登録画面でソーシャルログイン用としてチェックしたアカウントだけを表示します。</p>
         <p v-if="!registeredSocialAccounts.length" class="settings-help">まだありません。各アカウントの登録・編集画面でチェックを入れてください。</p>
-        <div v-else class="social-account-settings-list">
-          <div v-for="account in registeredSocialAccounts" :key="account.id" class="social-account-settings-item">
-            <span>{{ account.service_name }}</span>
-            <small>{{ account.is_app_only ? 'アプリのみ' : 'Web' }}</small>
-          </div>
+        <div v-else class="social-account-settings-groups">
+          <section v-if="webSocialAccounts.length" class="social-account-settings-group" aria-label="Webアカウント">
+            <h3>Web <span>{{ webSocialAccounts.length }}件</span></h3>
+            <div class="social-account-settings-list">
+              <article v-for="account in webSocialAccounts" :key="account.id" class="social-account-settings-item">
+                <span class="social-account-settings-avatar" aria-hidden="true">
+                  <store-artwork :src="account.app_store_icon_url"><website-artwork :url="account.login_url">{{ account.service_name.slice(0, 1).toUpperCase() }}</website-artwork></store-artwork>
+                </span>
+                <div class="social-account-settings-copy">
+                  <strong>{{ account.service_name }}</strong>
+                  <span v-if="account.login_id">{{ account.login_id }}</span>
+                  <small>{{ account.login_url || 'Web URL未登録' }}</small>
+                </div>
+                <span class="social-account-settings-kind">Web</span>
+              </article>
+            </div>
+          </section>
+          <section v-if="appSocialAccounts.length" class="social-account-settings-group" aria-label="アプリのみ">
+            <h3>アプリのみ <span>{{ appSocialAccounts.length }}件</span></h3>
+            <div class="social-account-settings-list">
+              <article v-for="account in appSocialAccounts" :key="account.id" class="social-account-settings-item">
+                <span class="social-account-settings-avatar" aria-hidden="true">
+                  <store-artwork :src="account.app_store_icon_url"><website-artwork :url="account.login_url">{{ account.service_name.slice(0, 1).toUpperCase() }}</website-artwork></store-artwork>
+                </span>
+                <div class="social-account-settings-copy">
+                  <strong>{{ account.service_name }}</strong>
+                  <span v-if="account.login_id">{{ account.login_id }}</span>
+                  <small>{{ account.app_store_url || 'アプリ情報' }}</small>
+                </div>
+                <span class="social-account-settings-kind app">アプリ</span>
+              </article>
+            </div>
+          </section>
         </div>
       </section>
       <section class="settings-panel">
@@ -177,9 +205,11 @@
 <script>
 import AppIcon from '../components/AppIcon.vue';
 import MfaSettings from '../components/MfaSettings.vue';
+import StoreArtwork from '../components/StoreArtwork.vue';
+import WebsiteArtwork from '../components/WebsiteArtwork.vue';
 import { optionFields, freshOptions } from '../config/options.js';
 export default {
-  components: { AppIcon, MfaSettings },
+  components: { AppIcon, MfaSettings, StoreArtwork, WebsiteArtwork },
   props: {
     options: { type: Object, required: true },
     accounts: Array,
@@ -212,6 +242,8 @@ export default {
       return (this.accounts ?? []).filter((account) => ids.has(account.id))
         .sort((a, b) => a.service_name.localeCompare(b.service_name, 'ja'));
     },
+    webSocialAccounts() { return this.registeredSocialAccounts.filter((account) => !account.is_app_only); },
+    appSocialAccounts() { return this.registeredSocialAccounts.filter((account) => account.is_app_only); },
     dirty() {
       return (
         JSON.stringify(this.draft) !==
