@@ -1,7 +1,7 @@
 import * as ledger from './utils/ledger.js?v=17';
 import * as appStore from './services/app-store.js?v=3';
 import * as appStoreUrl from './utils/app-store-url.js?v=2';
-import * as optionsConfig from './config/options.js?v=5';
+import * as optionsConfig from './config/options.js?v=6';
 import * as twoFactor from './utils/two-factor.js';
 import * as storageLinksConfig from './config/storage-links.js?v=2';
 import * as mobileAppLinks from './config/mobile-app-links.js?v=13';

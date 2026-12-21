@@ -98,6 +98,10 @@
                 maxlength="500"
                 autocomplete="off"
             /></label>
+            <label class="field-wide social-account-toggle">
+              <input v-model="form.is_social_login_account" type="checkbox" :disabled="saving" />
+              <span>このアカウントをソーシャルログイン用アカウントとして使う</span>
+            </label>
             <label class="field" :for="fieldId('uses-social-login')">
               <span>ソーシャルログインの利用</span>
               <select :id="fieldId('uses-social-login')" v-model="form.uses_social_login">
@@ -494,6 +498,7 @@ export default {
         ...blankAccount(),
         ...(this.account ?? {}),
         ...initialFields,
+        is_social_login_account: Boolean(this.account?.id && this.options.social_login_account_ids?.includes(this.account.id)),
         last_reviewed_on: this.account?.last_reviewed_on ?? '',
         two_factor: parsed.method,
       },

@@ -2028,6 +2028,12 @@ dialog::backdrop {
 .social-account-settings-item small {
   color: #819186;
 }
+.social-account-toggle {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+}
 .settings-panel h2 {
   margin-bottom: 12px;
   font-size: 14px;

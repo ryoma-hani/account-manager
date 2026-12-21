@@ -481,7 +481,10 @@ try {
         const editor = this.editors.at(-1);
         if (!editor) return;
         const previous = editor.account;
-        const validation = ledger.validateAccount(values, undefined, previous);
+        const isSocialAccount = values.is_social_login_account === true;
+        const accountValues = { ...values };
+        delete accountValues.is_social_login_account;
+        const validation = ledger.validateAccount(accountValues, undefined, previous);
         if (validation) {
           editor.error = validation;
           return;
@@ -492,15 +495,21 @@ try {
         try {
           const account = this.isDemo
             ? {
-                ...values,
-                ...ledger.accountPayload(values),
-                id: values.id ?? crypto.randomUUID(),
+                ...accountValues,
+                ...ledger.accountPayload(accountValues),
+                id: accountValues.id ?? crypto.randomUUID(),
                 user_id: 'sample',
                 created_at: values.created_at ?? new Date().toISOString(),
                 updated_at: new Date().toISOString(),
               }
-            : await repository.upsertAccount(values, this.session.user.id, previous);
+            : await repository.upsertAccount(accountValues, this.session.user.id, previous);
           if (generation !== dataGeneration) return;
+          const socialIds = new Set(this.options.social_login_account_ids ?? []);
+          if (isSocialAccount) socialIds.add(account.id); else socialIds.delete(account.id);
+          const nextOptions = { ...this.options, social_login_account_ids: [...socialIds] };
+          if (!this.isDemo) await repository.writeOptions(nextOptions, this.session.user.id);
+          if (generation !== dataGeneration) return;
+          this.options = normalizeOptions(nextOptions);
           this.accounts = [
             account,
             ...this.accounts.filter((item) => item.id !== account.id),

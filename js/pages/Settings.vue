@@ -80,14 +80,13 @@
       </section>
       <section class="settings-panel">
         <h2>ソーシャルログイン用アカウント</h2>
-        <p class="subtle">候補にしたい登録済みアカウントを選びます。Web一覧・アプリのみ一覧の両方が対象です。</p>
-        <p v-if="!accounts?.length" class="settings-help">先にアカウント一覧または「アプリのみ」にアカウントを登録してください。</p>
+        <p class="subtle">各登録画面でソーシャルログイン用としてチェックしたアカウントだけを表示します。</p>
+        <p v-if="!registeredSocialAccounts.length" class="settings-help">まだありません。各アカウントの登録・編集画面でチェックを入れてください。</p>
         <div v-else class="social-account-settings-list">
-          <label v-for="account in accounts" :key="account.id" class="social-account-settings-item">
-            <input v-model="draft.social_login_account_ids" type="checkbox" :value="account.id" :disabled="saving" />
+          <div v-for="account in registeredSocialAccounts" :key="account.id" class="social-account-settings-item">
             <span>{{ account.service_name }}</span>
             <small>{{ account.is_app_only ? 'アプリのみ' : 'Web' }}</small>
-          </label>
+          </div>
         </div>
       </section>
       <section class="settings-panel">
@@ -208,6 +207,11 @@ export default {
     };
   },
   computed: {
+    registeredSocialAccounts() {
+      const ids = new Set(this.options.social_login_account_ids ?? []);
+      return (this.accounts ?? []).filter((account) => ids.has(account.id))
+        .sort((a, b) => a.service_name.localeCompare(b.service_name, 'ja'));
+    },
     dirty() {
       return (
         JSON.stringify(this.draft) !==
