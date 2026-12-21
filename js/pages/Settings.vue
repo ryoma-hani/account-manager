@@ -88,7 +88,7 @@
             <div class="social-account-settings-list">
               <article v-for="account in webSocialAccounts" :key="account.id" class="social-account-settings-item">
                 <span class="social-account-settings-avatar" aria-hidden="true">
-                  <store-artwork :src="account.app_store_icon_url"><website-artwork :url="account.login_url">{{ account.service_name.slice(0, 1).toUpperCase() }}</website-artwork></store-artwork>
+                  <store-artwork :src="account.app_store_icon_url || appStoreIcons.get(account.app_store_url)"><website-artwork :url="account.login_url">{{ account.service_name.slice(0, 1).toUpperCase() }}</website-artwork></store-artwork>
                 </span>
                 <div class="social-account-settings-copy">
                   <strong>{{ account.service_name }}</strong>
@@ -102,7 +102,7 @@
             <div class="social-account-settings-list">
               <article v-for="account in appSocialAccounts" :key="account.id" class="social-account-settings-item">
                 <span class="social-account-settings-avatar" aria-hidden="true">
-                  <store-artwork :src="account.app_store_icon_url"><website-artwork :url="account.login_url">{{ account.service_name.slice(0, 1).toUpperCase() }}</website-artwork></store-artwork>
+                  <store-artwork :src="account.app_store_icon_url || appStoreIcons.get(account.app_store_url)"><website-artwork :url="account.login_url">{{ account.service_name.slice(0, 1).toUpperCase() }}</website-artwork></store-artwork>
                 </span>
                 <div class="social-account-settings-copy">
                   <strong>{{ account.service_name }}</strong>
@@ -203,6 +203,7 @@ import AppIcon from '../components/AppIcon.vue';
 import MfaSettings from '../components/MfaSettings.vue';
 import StoreArtwork from '../components/StoreArtwork.vue';
 import WebsiteArtwork from '../components/WebsiteArtwork.vue';
+import { lookupAppStoreIcons } from '../services/app-store.js';
 import { optionFields, freshOptions } from '../config/options.js';
 export default {
   components: { AppIcon, MfaSettings, StoreArtwork, WebsiteArtwork },
@@ -230,6 +231,7 @@ export default {
       confirmPassword: '',
       passwordValidation: '',
       currentPassword: '',
+      appStoreIcons: new Map(),
     };
   },
   computed: {
@@ -248,6 +250,17 @@ export default {
     },
   },
   watch: {
+    accounts: {
+      immediate: true,
+      async handler(accounts = []) {
+        const urls = [...new Set(accounts.filter((account) => account.has_mobile_app && account.app_store_url && !account.app_store_icon_url).map((account) => account.app_store_url))]
+          .filter((url) => !this.appStoreIcons.has(url));
+        for (const url of urls) this.appStoreIcons.set(url, '');
+        if (!urls.length) return;
+        const icons = await lookupAppStoreIcons(urls);
+        for (const [url, icon] of icons) this.appStoreIcons.set(url, icon);
+      },
+    },
     passwordChanged() {
       this.newPassword = '';
       this.confirmPassword = '';
